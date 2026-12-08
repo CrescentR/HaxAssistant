@@ -109,6 +109,11 @@ export interface HeroAugmentStatRow {
   pick_rate: number;
   delta_win_rate: number;
   games: number;
+  wins: number;
+  /** The hero's overall win rate in the same sample; the baseline for delta_win_rate. */
+  hero_win_rate: number;
+  /** Fewer games than the source's reliability threshold (AramHex: 3000). */
+  low_sample?: boolean;
   top_items?: AugmentTopItem[];
 }
 
@@ -182,6 +187,21 @@ export interface EnemyCounterAnalysis {
 export interface FormulaItemRef {
   id: string;
   name: string;
+  /** End-of-game holdings of this item on the hero (AramHex). */
+  games?: number;
+  winRate?: number;
+  /** Smoothed win-rate difference from the hero's overall record. */
+  delta?: number;
+}
+
+/** The hero's most-held item per counter category; null when none reaches the sample floor. */
+export interface CounterItemOptions {
+  antiHeal?: FormulaItemRef | null;
+  armor?: FormulaItemRef | null;
+  magicResist?: FormulaItemRef | null;
+  penetration?: FormulaItemRef | null;
+  armorBoots?: FormulaItemRef | null;
+  mrBoots?: FormulaItemRef | null;
 }
 
 export interface FormulaItemBuild {
@@ -190,6 +210,11 @@ export interface FormulaItemBuild {
   label: string;
   starterItems: FormulaItemRef[];
   coreItems: FormulaItemRef[];
+  /** "curated" when starterItems come from the old hand-made list. */
+  starterSource?: "curated" | "none";
+  /** The hero's most-held boots. */
+  boots?: FormulaItemRef | null;
+  counterOptions?: CounterItemOptions;
 }
 
 export interface HeroItemBuildPack {

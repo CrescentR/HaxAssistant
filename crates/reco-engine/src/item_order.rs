@@ -165,13 +165,35 @@ fn planned_sequence(ds: &Dataset, hero_name: &str, enemy_names: &[String]) -> Ve
     slot(1, counter.boots.as_ref());
     slot(2, counter.anti_heal.as_ref());
     slot(3, counter.defensive_items.first());
+    if !after_core.contains_key(&1) {
+        if let Some(b) = &build.boots {
+            let record = b
+                .games
+                .map(|g| format!("（本英雄最常出的鞋，{g} 场）"))
+                .unwrap_or_default();
+            after_core.insert(
+                1,
+                Planned {
+                    id: b.id.clone(),
+                    name: b.name.clone(),
+                    kind: "counter",
+                    reason: format!("鞋子{record}"),
+                },
+            );
+        }
+    }
 
     for (index, it) in build.core_items.iter().enumerate() {
         seq.push(Planned {
             id: it.id.clone(),
             name: it.name.clone(),
             kind: "core",
-            reason: format!("公式核心第 {} 件", index + 1),
+            reason: match (it.games, it.win_rate) {
+                (Some(g), Some(wr)) => {
+                    format!("核心第 {} 件（{g} 场，胜率 {:.1}%）", index + 1, wr * 100.0)
+                }
+                _ => format!("核心第 {} 件", index + 1),
+            },
         });
         if let Some(extra) = after_core.remove(&(index + 1)) {
             let duplicate = seq.iter().any(|p| p.id == extra.id);
@@ -390,8 +412,9 @@ mod tests {
             .iter()
             .map(|s| s.to_string())
             .collect();
-        // Owns the first core item (育恩塔尔荒野箭 3032).
-        let plan = plan_item_order(&ds, "寒冰射手", 300.0, &[3032], &enemies);
+        // Owns the first core item of the imported build.
+        let first: u32 = ds.formula_items_by_hero["寒冰射手"].core_items[0].id.parse().unwrap();
+        let plan = plan_item_order(&ds, "寒冰射手", 300.0, &[first], &enemies);
         let first_core = plan.steps.iter().find(|s| s.kind == "core").unwrap();
         assert!(first_core.owned);
         assert!(plan.steps.iter().filter(|s| s.kind == "starter").all(|s| s.owned));

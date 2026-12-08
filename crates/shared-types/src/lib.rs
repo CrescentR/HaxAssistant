@@ -3,7 +3,10 @@ pub mod hex_score;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub use hex_score::{get_tier_meta, TierMeta};
+pub use hex_score::{
+    get_tier_meta, hex_score_from_delta, insufficient_tier_meta, smoothed_delta, TierMeta, MIN_GAMES,
+    SMOOTHING_GAMES,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
@@ -238,6 +241,14 @@ pub struct HeroAugmentStatRow {
     #[serde(default)]
     pub games: u64,
     #[serde(default)]
+    pub wins: u64,
+    /// The hero's overall win rate in the same sample; the baseline for `delta_win_rate`.
+    #[serde(default)]
+    pub hero_win_rate: f64,
+    /// Fewer games than the source's reliability threshold (AramHex: 3000).
+    #[serde(default)]
+    pub low_sample: bool,
+    #[serde(default)]
     pub top_items: Vec<AugmentTopItem>,
 }
 
@@ -337,9 +348,36 @@ pub struct EnemyCounterAnalysis {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FormulaItemRef {
     pub id: String,
     pub name: String,
+    /// End-of-game holdings of this item on the hero (AramHex).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub games: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub win_rate: Option<f64>,
+    /// Smoothed win-rate difference from the hero's overall record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delta: Option<f64>,
+}
+
+/// The hero's most-held item in each counter category (`None`: no item reaches the sample floor).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CounterItemOptions {
+    #[serde(default)]
+    pub anti_heal: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub armor: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub magic_resist: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub penetration: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub armor_boots: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub mr_boots: Option<FormulaItemRef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -353,6 +391,11 @@ pub struct FormulaItemBuild {
     pub starter_items: Vec<FormulaItemRef>,
     #[serde(default)]
     pub core_items: Vec<FormulaItemRef>,
+    /// The hero's most-held boots.
+    #[serde(default)]
+    pub boots: Option<FormulaItemRef>,
+    #[serde(default)]
+    pub counter_options: CounterItemOptions,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

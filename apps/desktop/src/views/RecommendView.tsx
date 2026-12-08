@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { BookOpen, Search, Shield, Sparkles, Swords } from "lucide-react";
 import type { LoadedHexBoxDatabase } from "../api/dataService";
-import { getChampionIconUrl, getItemIconUrl, getTierMeta } from "../utils/hexScore";
+import { getChampionIconUrl, getItemIconUrl, getRowTierMeta } from "../utils/hexScore";
 
 interface RecommendViewProps {
   db: LoadedHexBoxDatabase;
@@ -178,7 +178,7 @@ export const RecommendView: React.FC<RecommendViewProps> = ({
             </thead>
             <tbody>
               {filteredAugs.map((row, idx) => {
-                const t = getTierMeta(row.hex_score);
+                const t = getRowTierMeta(row.hex_score, row.games);
                 return (
                   <tr key={`${row.augment_id}-${idx}`}>
                     <td>#{idx + 1}</td>
@@ -190,7 +190,7 @@ export const RecommendView: React.FC<RecommendViewProps> = ({
                     </td>
                     <td>
                       <span className="tier-pill" style={{ background: t.bg, color: t.color }}>
-                        {t.label} · {row.hex_score.toFixed(1)}
+                        {t.tier === "insufficient" ? t.label : `${t.label} · ${row.hex_score.toFixed(1)}`}
                       </span>
                     </td>
                     <td className={row.win_rate >= 0.52 ? "pos-text" : row.win_rate < 0.48 ? "neg-text" : ""}>

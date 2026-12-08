@@ -194,6 +194,7 @@ pub fn review_match(ds: &Dataset, entry: &MatchHistoryEntry) -> PostgameReview {
     let mut better: Vec<&shared_types::HeroAugmentStatRow> = hero_rows
         .iter()
         .filter(|r| !entry.augments.contains(&r.augment_name))
+        .filter(|r| r.games >= shared_types::MIN_GAMES)
         .filter(|r| !lowest_taken.is_finite() || r.hex_score > lowest_taken)
         .collect();
     better.sort_by(|a, b| b.hex_score.total_cmp(&a.hex_score));
@@ -369,17 +370,23 @@ mod tests {
     #[test]
     fn rates_augments_and_tracks_core_build_progress() {
         let Some(ds) = dataset() else { return };
-        // 3032 and 3085 are the first two of four core items.
-        let review = review_match(
-            &ds,
-            &entry(30000, &["弹跳蜜蜂", "不存在的强化"], &[3032, 3085, 1001], 1200),
-        );
+        // Owns the first two of the four imported core items.
+        let core = &ds.formula_items_by_hero["寒冰射手"].core_items;
+        let owned: Vec<u32> = core[..2].iter().map(|i| i.id.parse().unwrap()).chain([1001]).collect();
+        let review = review_match(&ds, &entry(30000, &["弹跳蜜蜂", "不存在的强化"], &owned, 1200));
         assert_eq!(review.augments.len(), 2);
         assert!(review.augments[0].hero_specific);
-        assert_eq!(review.augments[0].hex_score, 51.9);
+        let rows = &ds.hero_augment_stats["寒冰射手"];
+        let taken = rows.iter().find(|r| r.augment_name == "弹跳蜜蜂").unwrap();
+        assert_eq!(review.augments[0].hex_score, taken.hex_score);
         assert!(!review.augments[1].hero_specific);
-        // 男爵之手 (65.0) is this hero's best augment and was not taken.
-        assert!(review.better_augments[0].starts_with("男爵之手"));
+        // The hero's best-scoring augment with enough games was not taken.
+        let best = rows
+            .iter()
+            .filter(|r| r.games >= shared_types::MIN_GAMES && r.augment_name != "弹跳蜜蜂")
+            .max_by(|a, b| a.hex_score.total_cmp(&b.hex_score))
+            .unwrap();
+        assert!(review.better_augments[0].starts_with(&best.augment_name));
         assert_eq!(review.core_items_total, 4);
         assert_eq!(review.core_items_built, 2);
         assert_eq!(review.missing_core_items.len(), 2);

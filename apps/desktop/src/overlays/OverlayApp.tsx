@@ -6,7 +6,7 @@ import {
   evaluateAugmentOffer,
   type LoadedHexBoxDatabase,
 } from "../api/dataService";
-import { getChampionIconUrl, getItemIconUrl, getTierMeta } from "../utils/hexScore";
+import { getChampionIconUrl, getItemIconUrl, getTierMeta, INSUFFICIENT_TIER, formatLift } from "../utils/hexScore";
 import { tauriConfirmOcrAugment, tauriGetItemPlan, tauriToggleOverlay } from "../api/tauriBridge";
 import type { ItemPlan, OverlayStatePayload } from "../types/hexbox";
 
@@ -114,7 +114,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
                 )}
               </div>
               <div className="overlay-aug-score" style={{ color: c.hex_tier_color }}>
-                {c.hex_label} · {c.hex_score.toFixed(1)}
+                {c.hex_tier === "insufficient" ? c.hex_label : `${c.hex_label} · ${c.hex_score.toFixed(1)}`}
               </div>
               <div className="overlay-aug-meta">
                 {c.sample_size > 0
@@ -188,12 +188,12 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
         <div className="overlay-sub-list">
           {counter.antiHeal && (
             <div className="overlay-note warn">
-              重伤推荐：{counter.antiHeal.itemName} (+{(counter.antiHeal.lift * 100).toFixed(1)}%)
+              重伤推荐：{counter.antiHeal.itemName}（{formatLift(counter.antiHeal.lift)}）
             </div>
           )}
           {counter.boots && (
             <div className="overlay-note ok">
-              鞋靴推荐：{counter.boots.itemName} (+{(counter.boots.lift * 100).toFixed(1)}%)
+              鞋靴推荐：{counter.boots.itemName}（{formatLift(counter.boots.lift)}）
             </div>
           )}
         </div>
@@ -249,8 +249,8 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
           <div>
             {allyTeam.map((h, i) => {
               const ch = db.champions.find((c) => c.hero === h);
-              const score = [84.2, 76.5, 71.0, 68.4, 73.1][i] || 70;
-              const tier = getTierMeta(score);
+              const score = ch?.hex_score;
+              const tier = score === undefined ? INSUFFICIENT_TIER : getTierMeta(score);
               return (
                 <div key={h} className="overlay-score-row">
                   <img
@@ -261,7 +261,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
                   />
                   <span>{h}</span>
                   <span style={{ color: tier.color, marginLeft: "auto", fontWeight: 700 }}>
-                    {tier.label} {score.toFixed(1)}
+                    {tier.label} {score === undefined ? "" : score.toFixed(1)}
                   </span>
                 </div>
               );
@@ -270,8 +270,8 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
           <div>
             {enemyTeam.map((h, i) => {
               const ch = db.champions.find((c) => c.hero === h);
-              const score = [81.0, 69.2, 74.8, 64.5, 66.0][i] || 68;
-              const tier = getTierMeta(score);
+              const score = ch?.hex_score;
+              const tier = score === undefined ? INSUFFICIENT_TIER : getTierMeta(score);
               return (
                 <div key={h} className="overlay-score-row">
                   <img
@@ -282,7 +282,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({
                   />
                   <span>{h}</span>
                   <span style={{ color: tier.color, marginLeft: "auto", fontWeight: 700 }}>
-                    {tier.label} {score.toFixed(1)}
+                    {tier.label} {score === undefined ? "" : score.toFixed(1)}
                   </span>
                 </div>
               );

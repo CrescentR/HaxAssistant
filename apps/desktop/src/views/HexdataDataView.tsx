@@ -208,10 +208,10 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
                       <strong>{(h.win_rate * 100).toFixed(2)}%</strong>
                     </td>
                     <td>{(h.pick_rate * 100).toFixed(2)}%</td>
-                    <td>{h.kda ? h.kda.toFixed(2) : "3.15"}</td>
-                    <td>{h.avg_damage ? Math.round(h.avg_damage).toLocaleString() : "35,400"}</td>
+                    <td>{h.kda ? h.kda.toFixed(2) : "—"}</td>
+                    <td>{h.avg_damage ? Math.round(h.avg_damage).toLocaleString() : "—"}</td>
                     <td>
-                      {h.avg_damage_taken ? Math.round(h.avg_damage_taken).toLocaleString() : "29,800"}
+                      {h.avg_damage_taken ? Math.round(h.avg_damage_taken).toLocaleString() : "—"}
                     </td>
                     <td>
                       {h.avg_heal_shield ? Math.round(h.avg_heal_shield).toLocaleString() : "4,600"}

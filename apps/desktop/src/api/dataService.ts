@@ -5,17 +5,28 @@ import type {
   AugmentRecommendationCard,
   ChampionSummary,
   EnemyCounterAnalysis,
+  EnemyCounterItemSuggestion,
   FormulaItemBuild,
+  FormulaItemRef,
   HeroAugmentStatRow,
   HeroItemBuildPack,
   PlayerMarker,
 } from "../types/hexbox";
-import { getTierMeta } from "../utils/hexScore";
+import {
+  getTierMeta,
+  hexScoreFromDelta,
+  INSUFFICIENT_TIER,
+  MIN_GAMES,
+  smoothedDelta,
+  SMOOTHING_GAMES,
+} from "../utils/hexScore";
 import { isTauriRuntime, tauriReadDataFile } from "./tauriBridge";
 
 export interface LoadedHexBoxDatabase {
   patch: string;
   reportDate: string;
+  /** License-required credit for the statistics source (AramHex, CC BY-NC 4.0). */
+  dataAttribution: string;
   champions: ChampionSummary[];
   augments: AugmentCatalogEntry[];
   heroAugmentStats: Record<string, HeroAugmentStatRow[]>;
@@ -196,6 +207,7 @@ async function readDatabase(): Promise<LoadedHexBoxDatabase> {
   return {
     patch: manifest?.version || runtimeMeta?.version || "16.23",
     reportDate: manifest?.report_date || runtimeMeta?.report_date || "2026-11-22",
+    dataAttribution: runtimeMeta?.data_source?.attribution || "",
     champions,
     augments,
     heroAugmentStats,
@@ -214,9 +226,29 @@ async function readDatabase(): Promise<LoadedHexBoxDatabase> {
   };
 }
 
+/** Prior strength per value mode; mirrors `smoothing_games_for_mode` in crates/reco-engine. */
+export function smoothingGamesForMode(mode: string): number {
+  switch (mode) {
+    case "winrate":
+      return 100;
+    case "highroll":
+      return 30;
+    case "stable":
+      return 1500;
+    default:
+      return SMOOTHING_GAMES;
+  }
+}
+
+const signed = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+
 /**
- * Evaluates 3 candidate Hextech Augment cards for a given hero, choice round (Stage 1~4),
- * and already confirmed augments in the current match.
+ * Evaluates candidate Hextech Augment cards for one hero. Mirrors
+ * `evaluate_augment_offer_with_mode` in crates/reco-engine/src/lib.rs:
+ * the score comes only from this hero's record with the augment (win rate shrunk toward
+ * the hero's own win rate). The 16.21 round shift is shown but not scored. Augments with no row or fewer than
+ * MIN_GAMES games are "暂无数据" and never best. Mechanic links are notes only; a
+ * conflict with an owned augment forces the lowest score.
  */
 export function evaluateAugmentOffer(
   db: LoadedHexBoxDatabase,
@@ -226,31 +258,26 @@ export function evaluateAugmentOffer(
   confirmedAugments: string[],
   valueMode: string = "balanced"
 ): AugmentRecommendationCard[] {
+  const mode = valueMode.trim().toLowerCase();
+  const k = smoothingGamesForMode(mode);
   const heroStats = db.heroAugmentStats[heroName] || [];
+  const modeTag =
+    mode === "winrate" ? " · 胜率优先" : mode === "highroll" ? " · 爽局上限" : mode === "stable" ? " · 稳健样本" : "";
+
   const cards: AugmentRecommendationCard[] = candidateNames.map((candName, idx) => {
     const row = heroStats.find((r) => r.augment_name === candName);
     const cat = db.augments.find((a) => a.augment_name === candName);
-
-    const baseHex = row?.hex_score ?? cat?.hex_score ?? 56.0;
-    const winRate = row?.win_rate ?? cat?.win_rate ?? 0.5;
-    const pickRate = row?.pick_rate ?? cat?.pick_rate ?? 0;
-    const deltaWr = row?.delta_win_rate ?? winRate - 0.5;
-    const sampleSize = row?.games ?? cat?.games ?? 0;
-    const rarity = row?.rarity ?? cat?.rarity ?? "黄金";
+    const rarity = row?.rarity ?? cat?.rarity ?? "";
     const stageShift = db.stageShifts[candName]?.[stage] ?? 0;
 
     let synergyNote: string | null = null;
     let conflictNote: string | null = null;
-    let synergyBonus = 0;
-    let hasConflict = false;
-
     for (const chosen of confirmedAugments) {
       for (const link of db.mechanicPairs.links) {
         if (
           (link.aName === candName && link.bName === chosen) ||
           (link.bName === candName && link.aName === chosen)
         ) {
-          synergyBonus += 8.5;
           synergyNote = `机制联动【${chosen}】(${link.family})：${link.reason}`;
         }
       }
@@ -260,93 +287,132 @@ export function evaluateAugmentOffer(
         const chosenInB = conf.bs.some((b) => b.name === chosen);
         const candInB = conf.bs.some((b) => b.name === candName);
         if ((chosenIsA && candInB) || (candIsA && chosenInB)) {
-          hasConflict = true;
           conflictNote = `废卡冲突【${chosen}】(${conf.rule})：${conf.reason}`;
         }
       }
     }
 
-    let modeAdjust = 0;
-    let modeTag = "";
-    switch (valueMode) {
-      case "winrate":
-        modeAdjust = deltaWr * 120;
-        modeTag = " · 模式:胜率优先";
-        break;
-      case "highroll":
-        modeAdjust = (rarity === "棱彩" ? 4.5 : rarity === "黄金" ? 1.5 : -1.0) + (synergyBonus > 0 ? 4.0 : 0);
-        modeTag = " · 模式:上限联动";
-        break;
-      case "stable":
-        modeAdjust = sampleSize >= 1500 ? 3.0 : sampleSize < 300 ? -5.0 : 0;
-        modeTag = " · 模式:稳健高样本";
-        break;
-      default:
-        break;
-    }
-
-    let finalHexScore = Math.min(100, Math.max(5, baseHex + stageShift * 180 + synergyBonus + modeAdjust));
-    if (hasConflict) {
-      finalHexScore = 12.0;
-    }
-    finalHexScore = Math.round(finalHexScore * 10) / 10;
-    const tierMeta = getTierMeta(finalHexScore);
-
-    const stageTag =
-      Math.abs(stageShift) >= 0.01
-        ? ` · 第 ${stage} 轮修正 ${stageShift >= 0 ? "+" : ""}${(stageShift * 100).toFixed(1)}%`
-        : "";
-
-    return {
+    const base = {
       slot: idx + 1,
       hero_name: heroName,
       augment_id: row?.augment_id ?? cat?.augment_id ?? 0,
       augment_name: candName,
       rarity,
-      hex_score: finalHexScore,
-      hex_tier: tierMeta.tier,
-      hex_label: tierMeta.label,
-      hex_tier_color: tierMeta.color,
-      win_rate: winRate,
-      pick_rate: pickRate,
-      delta_win_rate: deltaWr,
-      sample_size: sampleSize,
       stage_shift: stageShift,
-      reason: `${rarity} · 基础 Hex ${baseHex.toFixed(1)} · 净胜率 ${deltaWr >= 0 ? "+" : ""}${(deltaWr * 100).toFixed(1)}%${stageTag}${modeTag}`,
       synergy_note: synergyNote,
       conflict_note: conflictNote,
       top_items: row?.top_items?.slice(0, 4) || [],
       is_best: false,
     };
+
+    if (!row || row.games < MIN_GAMES || !(row.hero_win_rate > 0)) {
+      const games = row?.games ?? 0;
+      const why = games > 0 ? `该英雄只有 ${games} 场记录，样本过少` : "该英雄没有这张海克斯的记录";
+      return {
+        ...base,
+        hex_score: 0,
+        hex_tier: INSUFFICIENT_TIER.tier,
+        hex_label: INSUFFICIENT_TIER.label,
+        hex_tier_color: INSUFFICIENT_TIER.color,
+        win_rate: row?.win_rate ?? 0,
+        pick_rate: row?.pick_rate ?? 0,
+        delta_win_rate: 0,
+        sample_size: games,
+        reason: `${rarity} · ${why}`,
+      };
+    }
+
+    const shrunk = smoothedDelta(row.wins, row.games, row.hero_win_rate, k);
+    const score = conflictNote ? hexScoreFromDelta(-1) : hexScoreFromDelta(shrunk);
+    const tier = getTierMeta(score);
+    const stageTag = Math.abs(stageShift) >= 0.005 ? ` · 第 ${stage} 轮参考 ${signed(stageShift)}（16.21 全局，未计入评分）` : "";
+    const low = row.low_sample ? " · 样本偏少" : "";
+    return {
+      ...base,
+      hex_score: score,
+      hex_tier: tier.tier,
+      hex_label: tier.label,
+      hex_tier_color: tier.color,
+      win_rate: row.win_rate,
+      pick_rate: row.pick_rate,
+      delta_win_rate: row.delta_win_rate,
+      sample_size: row.games,
+      reason:
+        `${rarity} · 胜率 ${(row.win_rate * 100).toFixed(1)}%（${row.games} 场）· 比英雄平均 ${signed(row.delta_win_rate)}` +
+        ` · 平滑后 ${signed(shrunk)}${stageTag}${low}${modeTag}`,
+    };
   });
 
-  if (cards.length > 0) {
-    let bestIdx = 0;
-    for (let i = 1; i < cards.length; i++) {
-      if (cards[i].hex_score > cards[bestIdx].hex_score) {
-        bestIdx = i;
-      }
+  let bestIdx = -1;
+  cards.forEach((c, i) => {
+    if (c.hex_tier === INSUFFICIENT_TIER.tier) return;
+    const b = bestIdx >= 0 ? cards[bestIdx] : null;
+    if (!b || c.hex_score > b.hex_score || (c.hex_score === b.hex_score && c.sample_size > b.sample_size)) {
+      bestIdx = i;
     }
-    cards[bestIdx].is_best = true;
-  }
+  });
+  if (bestIdx >= 0) cards[bestIdx].is_best = true;
   return cards;
 }
 
+/** Mirrors the constants in crates/reco-engine/src/conditional_items.rs. */
+export const LEAN_SHARE = 0.64;
+export const MIN_HEALERS = 2;
+export const MIN_TANKS = 2;
+
+function counterSuggestion(
+  item: FormulaItemRef | null | undefined,
+  condition: string
+): EnemyCounterItemSuggestion | null {
+  if (!item) return null;
+  const itemId = Number(item.id);
+  if (!Number.isInteger(itemId)) return null;
+  const record =
+    item.games != null && item.winRate != null && item.delta != null
+      ? `；本英雄出这件 ${item.games} 场，胜率 ${(item.winRate * 100).toFixed(1)}%（比该英雄平均 ${
+          item.delta >= 0 ? "+" : ""
+        }${(item.delta * 100).toFixed(1)}%）`
+      : "";
+  return { itemId, itemName: item.name, reason: `${condition}${record}`, lift: item.delta ?? 0 };
+}
+
 /**
- * Analyzes enemy 5-hero team composition to recommend dynamic counter items.
+ * Recommends counter items for `allyHeroName`. Mirrors `analyze_enemy_counter` in
+ * crates/reco-engine/src/conditional_items.rs: enemy damage split and healer / tank flags
+ * come from postmatch.json; each suggested item is the ally hero's own most-held item in
+ * that category (hero_formula_items.json counterOptions). `lift` is that item's smoothed
+ * win-rate difference for the ally hero over all games, not a matchup effect.
  */
 export function analyzeEnemyCounter(
   db: LoadedHexBoxDatabase,
   allyHeroName: string,
   enemyHeroNames: string[]
 ): EnemyCounterAnalysis {
-  if (enemyHeroNames.length === 0) {
+  const profiles = enemyHeroNames.flatMap((name) => {
+    const ch = db.champions.find(
+      (c) => c.hero === name || c.id === name || c.full_name === name || c.search_terms?.includes(name)
+    );
+    const p = ch ? db.postmatchByHeroId[ch.id] : null;
+    if (!ch || !p || p.damagePerMinute == null || p.physicalShare == null || p.magicShare == null) return [];
+    return [
+      {
+        name: ch.hero,
+        dpm: Number(p.damagePerMinute),
+        physical: Number(p.physicalShare),
+        magic: Number(p.magicShare),
+        healer: Boolean(p.isHealer),
+        tank: Boolean(p.isTank),
+      },
+    ];
+  });
+  const total = profiles.reduce((s, p) => s + p.dpm, 0);
+  if (profiles.length === 0 || total <= 0) {
     return {
       state: "waiting",
       lean: "balanced",
-      physicalShare: 0.5,
-      magicShare: 0.45,
-      trueShare: 0.05,
+      physicalShare: 0,
+      magicShare: 0,
+      trueShare: 0,
       boots: null,
       antiHeal: null,
       defensiveItems: [],
@@ -354,137 +420,41 @@ export function analyzeEnemyCounter(
     };
   }
 
-  let physW = 0;
-  let magicW = 0;
-  let totalDmg = 0;
-  let totalHeal = 0;
-  let totalTaken = 0;
-  let totalCc = 0;
-  const healers: string[] = [];
-
-  for (const ename of enemyHeroNames) {
-    const ch = db.champions.find((c) => c.hero === ename || c.id === ename);
-    const pm = ch ? db.postmatchByHeroId[ch.id] : null;
-    const dmg = pm?.avgDamage ?? ch?.avg_damage ?? 32000;
-    const heal = pm?.avgHealShield ?? ch?.avg_heal_shield ?? 4500;
-    const taken = pm?.avgDamageTaken ?? ch?.avg_damage_taken ?? 28000;
-    const cc = pm?.avgCcTime ?? ch?.avg_cc_time ?? 25;
-    const roles = ch?.roles || [];
-
-    if (roles.includes("法师") && !roles.includes("射手")) {
-      magicW += dmg * 0.8;
-      physW += dmg * 0.14;
-    } else if (roles.includes("射手")) {
-      physW += dmg * 0.84;
-      magicW += dmg * 0.1;
-    } else {
-      physW += dmg * 0.55;
-      magicW += dmg * 0.38;
-    }
-
-    totalDmg += dmg;
-    totalHeal += heal;
-    totalTaken += taken;
-    totalCc += cc;
-    if (heal >= 9200) {
-      healers.push(ch?.hero || ename);
-    }
-  }
-
-  const denom = Math.max(1, totalDmg);
-  const physicalShare = Math.min(0.9, Math.max(0.08, physW / denom));
-  const magicShare = Math.min(0.9, Math.max(0.08, magicW / denom));
-  const trueShare = Math.max(0.02, 1 - physicalShare - magicShare);
-
-  const lean =
-    physicalShare >= 0.64 ? "physical" : magicShare >= 0.64 ? "magic" : "balanced";
-
-  const formula = db.formulaItemsByHero[allyHeroName];
-  const isAp = formula?.coreItems?.some((it) =>
-    ["3089", "4645", "6655", "6653", "3157", "3118"].includes(String(it.id))
-  );
+  const physicalShare = profiles.reduce((s, p) => s + p.dpm * p.physical, 0) / total;
+  const magicShare = profiles.reduce((s, p) => s + p.dpm * p.magic, 0) / total;
+  const trueShare = Math.max(0, 1 - physicalShare - magicShare);
+  const lean = physicalShare >= LEAN_SHARE ? "physical" : magicShare >= LEAN_SHARE ? "magic" : "balanced";
+  const healers = profiles.filter((p) => p.healer).map((p) => p.name);
+  const tanks = profiles.filter((p) => p.tank).map((p) => p.name);
+  const options = db.formulaItemsByHero[allyHeroName]?.counterOptions ?? {};
+  const pct = (v: number) => (v * 100).toFixed(0);
 
   const boots =
     lean === "physical"
-      ? {
-          itemId: 3047,
-          itemName: "铁板靴",
-          reason: `敌方物理伤害占比高达 ${(physicalShare * 100).toFixed(0)}%，护甲鞋减免普攻`,
-          lift: 0.029,
-        }
-      : lean === "magic" || totalCc / enemyHeroNames.length >= 36
-      ? {
-          itemId: 3111,
-          itemName: "水银之靴",
-          reason: `敌方魔法伤害 ${(magicShare * 100).toFixed(0)}% 且场均控制 ${(totalCc / enemyHeroNames.length).toFixed(0)}s`,
-          lift: 0.032,
-        }
-      : null;
-
+      ? counterSuggestion(options.armorBoots, `敌方物理伤害占 ${pct(physicalShare)}%`)
+      : lean === "magic"
+        ? counterSuggestion(options.mrBoots, `敌方魔法伤害占 ${pct(magicShare)}%`)
+        : null;
   const antiHeal =
-    healers.length >= 2 || totalHeal / enemyHeroNames.length >= 8000
-      ? isAp
-        ? {
-            itemId: 3165,
-            itemName: "莫雷洛秘典",
-            reason: `敌方高回复阵容 (${healers.join(" / ") || "团队高治疗"})，重伤必出`,
-            lift: 0.037,
-          }
-        : {
-            itemId: 3033,
-            itemName: "凡性的提醒",
-            reason: `重伤 + 百分比穿甲克制敌方回复 (${healers.join(" / ") || "团队高治疗"})`,
-            lift: 0.041,
-          }
+    healers.length >= MIN_HEALERS
+      ? counterSuggestion(options.antiHeal, `敌方高治疗英雄：${healers.join(" / ")}`)
       : null;
 
-  const defensiveItems: Array<{ itemId: number; itemName: string; reason: string; lift: number }> = [];
-  if (totalTaken / enemyHeroNames.length >= 34000) {
-    defensiveItems.push(
-      isAp
-        ? {
-            itemId: 6653,
-            itemName: "兰德里的折磨",
-            reason: "敌方前排血量与坦度极高，持续百分比灼烧收益显著",
-            lift: 0.035,
-          }
-        : {
-            itemId: 3036,
-            itemName: "多米尼克领主的致意",
-            reason: "敌方前排护甲深厚，高额百分比护甲穿透必出",
-            lift: 0.043,
-          }
-    );
-  }
-  if (lean === "physical") {
-    defensiveItems.push(
-      isAp
-        ? { itemId: 3157, itemName: "中娅沙漏", reason: "规避敌方高物理刺客与集火爆发", lift: 0.03 }
-        : { itemId: 6333, itemName: "死亡之舞", reason: "延迟物理爆发伤害并提供击杀回血", lift: 0.031 }
-    );
-  } else if (lean === "magic") {
-    defensiveItems.push(
-      isAp
-        ? { itemId: 3102, itemName: "女妖面纱", reason: "法术护盾抵挡敌方先手开团与高额 Poke", lift: 0.028 }
-        : { itemId: 3156, itemName: "玛莫提乌斯之噬", reason: "高额魔法护盾应对敌方多 AP 爆发", lift: 0.029 }
-    );
-  }
+  const defensiveItems: EnemyCounterItemSuggestion[] = [];
+  const push = (s: EnemyCounterItemSuggestion | null) => s && defensiveItems.push(s);
+  if (tanks.length >= MIN_TANKS) push(counterSuggestion(options.penetration, `敌方高承伤英雄：${tanks.join(" / ")}`));
+  if (lean === "physical") push(counterSuggestion(options.armor, `敌方物理伤害占 ${pct(physicalShare)}%`));
+  else if (lean === "magic") push(counterSuggestion(options.magicResist, `敌方魔法伤害占 ${pct(magicShare)}%`));
 
-  return {
-    state: "ready",
-    lean,
-    physicalShare,
-    magicShare,
-    trueShare,
-    boots,
-    antiHeal,
-    defensiveItems,
-    healers,
-  };
+  return { state: "ready", lean, physicalShare, magicShare, trueShare, boots, antiHeal, defensiveItems, healers };
 }
 
 /**
- * Computes 5v5 Lineup Winrate & Bench Swap Gain.
+ * Estimates the ally team's win probability from each hero's own win rate. Mirrors
+ * `evaluate_5v5_lineup` in crates/reco-engine/src/lineup.rs: each hero adds the log-odds
+ * of its win rate shrunk toward 50%; the estimate is sigmoid(sum(ally) - sum(enemy)).
+ * Synergy, counters and composition are not modelled (no hero-pair data), so
+ * `correction` is always 0. Bench `gain` is the change when the local hero is swapped out.
  */
 export function evaluate5v5Lineup(
   db: LoadedHexBoxDatabase,
@@ -493,89 +463,52 @@ export function evaluate5v5Lineup(
   benchNames: string[],
   localHeroName: string
 ) {
-  const scoreTeam = (team: string[]) => {
-    let deltaSum = 0;
-    let tanks = 0;
-    let mages = 0;
-    let ads = 0;
-    for (const hname of team) {
-      const ch = db.champions.find((c) => c.hero === hname);
-      if (!ch) continue;
-      deltaSum += (ch.win_rate - 0.5) * 0.72;
-      if (ch.roles.includes("坦克") || ch.roles.includes("战士")) tanks++;
-      if (ch.roles.includes("法师")) mages++;
-      if (ch.roles.includes("射手") || ch.roles.includes("刺客")) ads++;
-    }
-    let synBonus = 0;
-    for (let i = 0; i < team.length; i++) {
-      const sc = db.heroSynergiesCounters[team[i]];
-      for (const syn of sc?.teammate_synergies || []) {
-        if (team.slice(i + 1).includes(syn.teammateName)) {
-          synBonus += Number(syn.synergyDelta || 0) * 0.45;
-        }
-      }
-    }
-    const notes: string[] = [];
-    let penalty = 0;
-    if (team.length >= 4 && tanks === 0) {
-      penalty += 0.024;
-      notes.push("缺少前排开团与承伤 (-2.4%)");
-    } else if (tanks >= 1 && mages >= 1 && ads >= 1) {
-      notes.push("前排/物理/魔法结构均衡 (+1.2%)");
-      synBonus += 0.012;
-    }
-    if (team.length >= 4 && mages >= 4) {
-      penalty += 0.022;
-      notes.push("AP 伤害过于单一 (-2.2%)");
-    } else if (team.length >= 4 && ads >= 4 && mages === 0) {
-      penalty += 0.02;
-      notes.push("纯 AD 菜刀队易被堆护甲针对 (-2.0%)");
-    }
-    return { prob: Math.min(0.75, Math.max(0.25, 0.5 + deltaSum + synBonus - penalty)), notes };
+  const find = (name: string) =>
+    db.champions.find(
+      (c) => c.hero === name || c.id === name || c.full_name === name || c.search_terms?.includes(name)
+    );
+  const strength = (ch: ChampionSummary | undefined): number | null => {
+    if (!ch || ch.wins == null || !ch.games) return null;
+    const p = (ch.wins + 0.5 * SMOOTHING_GAMES) / (ch.games + SMOOTHING_GAMES);
+    return Math.log(p / (1 - p));
   };
+  const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+  const missing: string[] = [];
+  const teamStrength = (team: string[]) =>
+    team.reduce((sum, name) => {
+      const s = strength(find(name));
+      if (s == null) missing.push(name);
+      return sum + (s ?? 0);
+    }, 0);
 
-  const allyEval = scoreTeam(allyNames);
-  const enemyEval = scoreTeam(enemyNames);
+  const ally = teamStrength(allyNames);
+  const enemy = teamStrength(enemyNames);
+  const win = sigmoid(ally - enemy);
 
-  let counterSum = 0;
-  for (const a of allyNames) {
-    const sc = db.heroSynergiesCounters[a];
-    for (const row of [...(sc?.strong_against || []), ...(sc?.weak_against || [])]) {
-      if (enemyNames.includes(row.opponentName)) {
-        counterSum += Number(row.counterDelta || 0) * 0.35;
-      }
-    }
-  }
+  const notes = [`按 ${db.patch} 版本各英雄胜率估算，未计入英雄之间的配合与克制`];
+  if (enemyNames.length === 0) notes.push("敌方未知，按平均水平的对手估算");
+  if (missing.length > 0) notes.push(`没有数据、按平均计算：${missing.join(" / ")}`);
 
-  const baseWin = Math.min(0.74, Math.max(0.26, 0.5 + (allyEval.prob - enemyEval.prob)));
-  const adjustedWin = Math.min(0.78, Math.max(0.22, baseWin + counterSum));
-  const correction = adjustedWin - baseWin;
-
+  const local = strength(find(localHeroName));
   const benchSuggestions = benchNames
-    .map((bname) => {
-      const nextTeam = allyNames.map((n) => (n === localHeroName ? bname : n));
-      const nextEval = scoreTeam(nextTeam);
-      const gain = nextEval.prob - allyEval.prob;
-      const ch = db.champions.find((c) => c.hero === bname);
+    .map((name) => {
+      const ch = find(name);
+      const s = strength(ch);
+      const known = ch && s != null;
+      const tier = known ? getTierMeta(ch.hex_score) : INSUFFICIENT_TIER;
       return {
-        heroName: bname,
-        heroId: ch?.id || "22",
-        heroWinRate: ch?.win_rate || 0.5,
-        hexScore: ch?.hex_score || 60,
-        hexLabel: ch?.hex_label || "人上人",
-        hexColor: ch?.hex_tier_color || "#b08a2d",
-        gain,
+        heroName: name,
+        heroId: ch?.id ?? "",
+        heroWinRate: known ? ch.win_rate : 0,
+        hexScore: known ? ch.hex_score : 0,
+        hexLabel: tier.label,
+        hexColor: tier.color,
+        gain: local != null && s != null ? sigmoid(ally - local + s - enemy) - win : 0,
       };
     })
     .sort((a, b) => b.gain - a.gain);
 
-  return {
-    baseWin,
-    adjustedWin,
-    correction,
-    notes: allyEval.notes,
-    benchSuggestions,
-  };
+  return { baseWin: win, adjustedWin: win, correction: 0, notes, benchSuggestions };
 }
 
 const SETTINGS_KEY = "hexbox:replica:settings:v1";

@@ -52,7 +52,7 @@ import type {
   OverlayStatePayload,
   SummonerSpellSnapshot,
 } from "../types/hexbox";
-import { getChampionIconUrl, getItemIconUrl, getTierMeta } from "../utils/hexScore";
+import { getChampionIconUrl, getItemIconUrl, getTierMeta, formatLift, INSUFFICIENT_TIER } from "../utils/hexScore";
 
 interface Props {
   db: LoadedHexBoxDatabase;
@@ -351,6 +351,7 @@ export const OngoingWorkspace: React.FC<Props> = ({
             </div>
             <div className="status-sub">
               当前版本 Patch {db.patch} ({db.reportDate}) · {ocrStatus}
+              {db.dataAttribution && <> · {db.dataAttribution}</>}
             </div>
           </div>
         </div>
@@ -406,22 +407,11 @@ export const OngoingWorkspace: React.FC<Props> = ({
         <div className="lineup-header">
           <div className="lineup-title">
             <Swords size={16} className="gold-text" />
-            <span>5v5 阵容胜率预测 & 敌我克制修正 (Ultra 本地模型已激活)</span>
+            <span>5v5 阵容胜率估算（按英雄胜率）</span>
           </div>
           <div className="lineup-metrics">
-            <span className="metric-pill">
-              基础阵容胜率：<strong>{(lineupPrediction.baseWin * 100).toFixed(1)}%</strong>
-            </span>
             <span className="metric-pill highlight">
-              克制修正后胜率：<strong>{(lineupPrediction.adjustedWin * 100).toFixed(1)}%</strong>
-            </span>
-            <span
-              className={`metric-pill ${
-                lineupPrediction.correction >= 0 ? "pos-text" : "neg-text"
-              }`}
-            >
-              克制修正：{lineupPrediction.correction >= 0 ? "+" : ""}
-              {(lineupPrediction.correction * 100).toFixed(1)} 个百分点
+              我方估算胜率：<strong>{(lineupPrediction.adjustedWin * 100).toFixed(1)}%</strong>
             </span>
           </div>
         </div>
@@ -577,7 +567,9 @@ export const OngoingWorkspace: React.FC<Props> = ({
 
                 {formulaBuild && (
                   <div className="formula-mini-section">
-                    <div className="section-subtitle">公式化出门装 & 核心神装：</div>
+                    <div className="section-subtitle">
+                      {formulaBuild.starterSource === "curated" ? "出门装（人工整理）" : "出门装"} & {formulaBuild.label}：
+                    </div>
                     <div className="item-icon-row">
                       {formulaBuild.starterItems.map((it, idx) => (
                         <div key={`st-${idx}`} className="item-chip">
@@ -780,7 +772,9 @@ export const OngoingWorkspace: React.FC<Props> = ({
                       }}
                     >
                       <span className="seal-tier">{card.hex_label}</span>
-                      <span className="seal-score">{card.hex_score.toFixed(1)}</span>
+                      <span className="seal-score">
+                        {card.hex_tier === "insufficient" ? "—" : card.hex_score.toFixed(1)}
+                      </span>
                     </div>
                   </div>
 
@@ -919,9 +913,9 @@ export const OngoingWorkspace: React.FC<Props> = ({
                     />
                     <div>
                       <div className="counter-item-title">
-                        【重伤必出】{enemyCounter.antiHeal.itemName}{" "}
-                        <span className="pos-text">
-                          预估胜率 +{(enemyCounter.antiHeal.lift * 100).toFixed(1)}%
+                        【重伤】{enemyCounter.antiHeal.itemName}{" "}
+                        <span className={enemyCounter.antiHeal.lift >= 0 ? "pos-text" : "neg-text"}>
+                          {formatLift(enemyCounter.antiHeal.lift)}
                         </span>
                       </div>
                       <div className="counter-item-reason">{enemyCounter.antiHeal.reason}</div>
@@ -938,8 +932,8 @@ export const OngoingWorkspace: React.FC<Props> = ({
                     <div>
                       <div className="counter-item-title">
                         【针对鞋靴】{enemyCounter.boots.itemName}{" "}
-                        <span className="pos-text">
-                          +{(enemyCounter.boots.lift * 100).toFixed(1)}%
+                        <span className={enemyCounter.boots.lift >= 0 ? "pos-text" : "neg-text"}>
+                          {formatLift(enemyCounter.boots.lift)}
                         </span>
                       </div>
                       <div className="counter-item-reason">{enemyCounter.boots.reason}</div>
@@ -953,7 +947,7 @@ export const OngoingWorkspace: React.FC<Props> = ({
                     <div>
                       <div className="counter-item-title">
                         【破甲/防装】{def.itemName}{" "}
-                        <span className="pos-text">+{(def.lift * 100).toFixed(1)}%</span>
+                        <span className={def.lift >= 0 ? "pos-text" : "neg-text"}>{formatLift(def.lift)}</span>
                       </div>
                       <div className="counter-item-reason">{def.reason}</div>
                     </div>
@@ -1047,11 +1041,10 @@ export const OngoingWorkspace: React.FC<Props> = ({
               ) : (
                 <div className="roster-dual-columns">
                 <div className="roster-col">
-                  <div className="roster-col-title ally">我方蓝队 (平均 HexScore 74.6 · 预估 2480分)</div>
+                  <div className="roster-col-title ally">我方蓝队（英雄强度，未获取到玩家战绩）</div>
                   {allyTeam.map((hname, idx) => {
                     const ch = db.champions.find((c) => c.hero === hname);
-                    const simScore = [84.2, 76.5, 71.0, 68.4, 73.1][idx] || 70;
-                    const tier = getTierMeta(simScore);
+                    const tier = ch ? getTierMeta(ch.hex_score) : INSUFFICIENT_TIER;
                     return (
                       <div key={idx} className="roster-player-row">
                         <img
@@ -1062,12 +1055,9 @@ export const OngoingWorkspace: React.FC<Props> = ({
                         <div className="roster-p-main">
                           <div className="roster-p-name">
                             <strong>{hname}</strong>
-                            {idx < 2 && <span className="premade-badge">双排 #1</span>}
-                            {idx === 0 && <span className="self-badge">我</span>}
                           </div>
                           <div className="roster-p-sub">
-                            近期胜率 {Math.round(52 + (simScore - 65) * 0.8)}% · KDA{" "}
-                            {(2.6 + (simScore - 60) * 0.05).toFixed(1)}
+                            {ch ? `英雄胜率 ${(ch.win_rate * 100).toFixed(1)}%（${ch.games.toLocaleString()} 场）` : "暂无数据"}
                           </div>
                         </div>
                         <div className="roster-score-right">
@@ -1075,10 +1065,7 @@ export const OngoingWorkspace: React.FC<Props> = ({
                             className="tier-pill"
                             style={{ background: tier.bg, color: tier.color }}
                           >
-                            {tier.label} {simScore.toFixed(1)}
-                          </span>
-                          <span className="mmr-sub">
-                            {Math.round(1500 + (simScore - 50) * 28)} 分
+                            {ch ? `${tier.label} ${ch.hex_score.toFixed(1)}` : tier.label}
                           </span>
                         </div>
                       </div>
@@ -1092,8 +1079,7 @@ export const OngoingWorkspace: React.FC<Props> = ({
                   </div>
                   {enemyTeam.map((hname, idx) => {
                     const ch = db.champions.find((c) => c.hero === hname);
-                    const simScore = [81.0, 69.2, 74.8, 64.5, 66.0][idx] || 68;
-                    const tier = getTierMeta(simScore);
+                    const tier = ch ? getTierMeta(ch.hex_score) : INSUFFICIENT_TIER;
                     return (
                       <div key={idx} className="roster-player-row">
                         <img
@@ -1130,10 +1116,7 @@ export const OngoingWorkspace: React.FC<Props> = ({
                             className="tier-pill"
                             style={{ background: tier.bg, color: tier.color }}
                           >
-                            {tier.label} {simScore.toFixed(1)}
-                          </span>
-                          <span className="mmr-sub">
-                            {Math.round(1500 + (simScore - 50) * 28)} 分
+                            {ch ? `${tier.label} ${ch.hex_score.toFixed(1)}` : tier.label}
                           </span>
                         </div>
                       </div>
