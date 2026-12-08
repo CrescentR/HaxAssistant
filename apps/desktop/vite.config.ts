@@ -11,6 +11,22 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const DATA_ROOT = path.join(REPO_ROOT, "data");
 const OCR_ROOT = path.join(REPO_ROOT, "ocr-sidecar");
 
+// Per-user state in data/: never bundled, and never served to other machines.
+const USER_STATE_FILES = new Set([
+  "user_settings.json",
+  "overlay_layout.json",
+  "main_window.json",
+  "player_markers.json",
+  "player_encounters.json",
+  "augment_offer_stats.json",
+]);
+
+// `npm run dev:lan` exposes the dev server so a Windows Tauri shell can load it.
+function isLoopback(req: { socket?: { remoteAddress?: string } }): boolean {
+  const addr = req.socket?.remoteAddress || "";
+  return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
+}
+
 function resolvePythonBin(): string {
   const candidates = [
     path.join(OCR_ROOT, ".venv", "bin", "python"),
@@ -30,18 +46,10 @@ function hexboxDevMiddleware(): Plugin {
     closeBundle() {
       // Copy offline JSON datasets into dist/data so standalone Tauri builds serve /data/* cleanly
       if (!fs.existsSync(DATA_ROOT)) return;
-      const skipFiles = new Set([
-        "user_settings.json",
-        "overlay_layout.json",
-        "main_window.json",
-        "player_markers.json",
-        "player_encounters.json",
-        "augment_offer_stats.json",
-      ]);
       const distDataDir = path.join(__dirname, "dist", "data");
       fs.mkdirSync(distDataDir, { recursive: true });
       for (const entry of fs.readdirSync(DATA_ROOT)) {
-        if (!entry.endsWith(".json") || skipFiles.has(entry)) continue;
+        if (!entry.endsWith(".json") || USER_STATE_FILES.has(entry)) continue;
         fs.copyFileSync(path.join(DATA_ROOT, entry), path.join(distDataDir, entry));
       }
     },
@@ -51,7 +59,13 @@ function hexboxDevMiddleware(): Plugin {
         const reqPath = (req.url || "").split("?")[0].replace(/^\/+/, "");
         if (!reqPath) return next();
         const filePath = path.resolve(DATA_ROOT, reqPath);
-        if (!filePath.startsWith(DATA_ROOT) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        const privateForRemote = !isLoopback(req) && USER_STATE_FILES.has(path.basename(filePath));
+        if (
+          !filePath.startsWith(DATA_ROOT + path.sep) ||
+          privateForRemote ||
+          !fs.existsSync(filePath) ||
+          !fs.statSync(filePath).isFile()
+        ) {
           res.statusCode = 404;
           res.setHeader("Content-Type", "application/json; charset=utf-8");
           res.end(JSON.stringify({ error: "not_found", path: reqPath }));
@@ -68,7 +82,8 @@ function hexboxDevMiddleware(): Plugin {
         let imagePath = urlObj.searchParams.get("image") || "";
         const sampleImage = path.join(OCR_ROOT, "sample_augment_1080p.png");
 
-        if (!imagePath || !fs.existsSync(imagePath)) {
+        // Remote clients may only run the bundled sample, not read paths on this machine.
+        if (!isLoopback(req) || !imagePath || !fs.existsSync(imagePath)) {
           imagePath = sampleImage;
         }
 
