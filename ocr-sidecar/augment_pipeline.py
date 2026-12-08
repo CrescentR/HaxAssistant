@@ -225,22 +225,62 @@ def foreground_client_region() -> Optional[Dict[str, int]]:
 
     user32 = ctypes.windll.user32
     user32.GetForegroundWindow.restype = wintypes.HWND
-    hwnd = user32.GetForegroundWindow()
+    user32.GetForegroundWindow.argtypes = []
+    if hasattr(user32, "FindWindowW"):
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = wintypes.HWND
+    if hasattr(user32, "IsIconic"):
+        user32.IsIconic.argtypes = [wintypes.HWND]
+        user32.IsIconic.restype = wintypes.BOOL
+    if hasattr(user32, "IsWindowVisible"):
+        user32.IsWindowVisible.argtypes = [wintypes.HWND]
+        user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClientRect.restype = wintypes.BOOL
+    user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    user32.ClientToScreen.restype = wintypes.BOOL
+
+    # Prefer the League game window (`RiotWindowClass`) directly when visible so
+    # an overlay or WeGame tooltip never shrinks the capture region to a tiny strip!
+    hwnd = None
+    if hasattr(user32, "FindWindowW"):
+        riot_hwnd = user32.FindWindowW("RiotWindowClass", None)
+        if riot_hwnd and not user32.IsIconic(riot_hwnd) and user32.IsWindowVisible(riot_hwnd):
+            hwnd = riot_hwnd
+    if not hwnd:
+        hwnd = user32.GetForegroundWindow()
     if not hwnd:
         return None
-    if hasattr(user32, "IsIconic") and user32.IsIconic(wintypes.HWND(hwnd)):
+    if hasattr(user32, "IsIconic") and user32.IsIconic(hwnd):
         return None
     rect = wintypes.RECT()
     origin = wintypes.POINT(0, 0)
-    if not user32.GetClientRect(wintypes.HWND(hwnd), ctypes.byref(rect)):
+    if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
         return None
-    if not user32.ClientToScreen(wintypes.HWND(hwnd), ctypes.byref(origin)):
+    if not user32.ClientToScreen(hwnd, ctypes.byref(origin)):
         return None
     width = rect.right - rect.left
     height = rect.bottom - rect.top
-    if width < 320 or height < 200:
+    if width < 640 or height < 360:
         return None
     return {"left": origin.x, "top": origin.y, "width": width, "height": height}
+
+
+def _clamp_region_to_virtual_screen(
+    region: Dict[str, int],
+    virtual_mon: Dict[str, int],
+) -> Optional[Dict[str, int]]:
+    vx1 = int(virtual_mon.get("left", 0))
+    vy1 = int(virtual_mon.get("top", 0))
+    vx2 = vx1 + int(virtual_mon.get("width", 0))
+    vy2 = vy1 + int(virtual_mon.get("height", 0))
+    x1 = max(vx1, int(region["left"]))
+    y1 = max(vy1, int(region["top"]))
+    x2 = min(vx2, int(region["left"]) + int(region["width"]))
+    y2 = min(vy2, int(region["top"]) + int(region["height"]))
+    if x2 - x1 < 640 or y2 - y1 < 360:
+        return None
+    return {"left": x1, "top": y1, "width": x2 - x1, "height": y2 - y1}
 
 
 def capture_screen_image(
@@ -252,11 +292,18 @@ def capture_screen_image(
 
     with mss.mss() as sct:
         monitors = sct.monitors
-        mon = monitors[1] if len(monitors) > 1 else monitors[0]
+        primary = monitors[1] if len(monitors) > 1 else monitors[0]
+        mon = primary
         region = foreground_client_region() if foreground_client else None
         if region:
-            mon = region
-        shot = sct.grab(mon)
+            clamped = _clamp_region_to_virtual_screen(region, monitors[0])
+            if clamped:
+                mon = clamped
+        try:
+            shot = sct.grab(mon)
+        except Exception:
+            mon = primary
+            shot = sct.grab(primary)
         img = mss_shot_to_image(shot)
         preset = get_preset(preset_key, img.size)
         return img, {"monitor": mon, "preset_key": preset.key, "image_size": list(img.size)}

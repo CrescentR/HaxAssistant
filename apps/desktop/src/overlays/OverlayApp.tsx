@@ -307,7 +307,9 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
                 </button>
               ))}
               {confirmedAugments.length === 0 && pendingCands.length === 0 && (
-                <span className="hud-note">三选一出现后，这里会列出候选</span>
+                <span className="hud-note">
+                  {liveState?.ocrStatus || "三选一出现后，这里会列出候选"}
+                </span>
               )}
             </div>
             <label className="hud-search">

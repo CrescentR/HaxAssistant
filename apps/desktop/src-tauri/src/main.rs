@@ -1020,11 +1020,12 @@ fn toggle_overlay_internal(app: &AppHandle, kind: &str) -> bool {
 
 fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
     tauri::async_runtime::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_millis(450));
+        let mut interval = tokio::time::interval(Duration::from_millis(320));
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut watching = false;
         let mut misses = 0u8;
         let mut last_signature = Vec::<String>::new();
+        let mut last_diag = String::new();
 
         loop {
             interval.tick().await;
@@ -1034,6 +1035,7 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
                     watching = false;
                     misses = 0;
                     last_signature.clear();
+                    last_diag.clear();
                     if core.clear_ocr_offer() {
                         let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
                     }
@@ -1050,8 +1052,12 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
             let response = match result {
                 Ok(Ok(val)) => Some(val),
                 Ok(Err(err)) => {
-                    eprintln!("[ocr-watch] tick error: {err}");
-                    if core.set_ocr_status_message(format!("OCR 运行异常：{err}")) {
+                    let msg = format!("OCR 运行异常：{err}");
+                    if last_diag != msg {
+                        eprintln!("[ocr-watch] {msg}");
+                        last_diag = msg.clone();
+                    }
+                    if core.set_ocr_status_message(msg) {
                         let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
                     }
                     None
@@ -1061,6 +1067,54 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
                     None
                 }
             };
+
+            if let Some(ref resp) = response {
+                let status = resp.get("status").and_then(Value::as_str).unwrap_or("");
+                if status == "error" {
+                    let err_text = resp.get("error").and_then(Value::as_str).unwrap_or("未知错误");
+                    let msg = format!("OCR 报错：{err_text}");
+                    if last_diag != msg {
+                        eprintln!("[ocr-watch] {msg}");
+                        last_diag = msg.clone();
+                    }
+                    if core.set_ocr_status_message(msg) {
+                        let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
+                    }
+                } else if status == "skipped" {
+                    let reason = resp.get("reason").and_then(Value::as_str).unwrap_or("skipped");
+                    let fg = resp.get("foreground_window").and_then(Value::as_str).unwrap_or("");
+                    let diag = format!("skipped:{reason}:{fg}");
+                    if last_diag != diag {
+                        eprintln!("[ocr-watch] {diag}");
+                        last_diag = diag;
+                    }
+                    let msg = if reason == "non_lol_foreground" {
+                        format!("OCR 暂停：等待游戏窗口前置（当前 {fg}）")
+                    } else {
+                        format!("OCR 跳过：{reason}")
+                    };
+                    if core.set_ocr_status_message(msg) {
+                        let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
+                    }
+                } else if let Some(loc_err) = resp.get("locate_error").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                    let msg = format!("卡框定位失败：{loc_err}");
+                    if last_diag != msg {
+                        eprintln!("[ocr-watch] {msg}");
+                        last_diag = msg.clone();
+                    }
+                    if core.set_ocr_status_message(msg) {
+                        let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
+                    }
+                } else if !last_diag.is_empty() && !last_diag.starts_with("ok") {
+                    let src = resp.get("locate_source").and_then(Value::as_str).unwrap_or("ok");
+                    eprintln!("[ocr-watch] resumed ok (locate_source={src})");
+                    last_diag = "ok".to_string();
+                    if core.set_ocr_status_message("常驻 OCR 监听中 · 等待选卡界面".to_string()) {
+                        let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
+                    }
+                }
+            }
+
             let signature: Vec<String> = response.as_ref()
                 .and_then(|response| response.pointer("/watcher/signature"))
                 .and_then(Value::as_array)
@@ -1071,7 +1125,7 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
                 .map(str::to_string)
                 .collect();
 
-            if signature.len() != 3 {
+            if !(3..=4).contains(&signature.len()) {
                 misses = misses.saturating_add(1);
                 if misses >= 2 {
                     last_signature.clear();
@@ -1088,6 +1142,7 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
                 .and_then(Value::as_bool) == Some(true);
             let state = core.get_overlay_state();
             if stable && state.live_game_ready && state.candidate_augments == signature && last_signature != signature {
+                eprintln!("[ocr-watch] offer ready: {:?}", signature);
                 last_signature = signature;
                 if let Some(app_state) = app.try_state::<AppState>() {
                     overlay_layout::position_augment_above_cards(
@@ -1286,11 +1341,12 @@ fn main() {
                 Arc::new(HexBoxCore::initialize_with_resources(&root, &resource_root).expect("Failed to initialize HexBoxCore"));
             let summary = core.runtime_summary();
             println!(
-                "HaxAssistant Desktop Host Ready (Patch {}, {} heroes, {} augments, {} mechanic links)",
+                "HaxAssistant Desktop Host Ready (Patch {}, {} heroes, {} augments, {} mechanic links)\n[ocr] {}",
                 summary.patch,
                 summary.hero_count,
                 summary.augment_count,
-                summary.mechanic_link_count
+                summary.mechanic_link_count,
+                core.ocr_runtime_summary()
             );
             register_hotkeys(app.handle(), core.clone(), &core.get_settings());
             let lcu_wake = Arc::new(Notify::new());

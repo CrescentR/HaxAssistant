@@ -2121,6 +2121,15 @@ impl HexBoxCore {
         resolve_ocr_python_from_root(&self.root)
     }
 
+    pub fn ocr_runtime_summary(&self) -> String {
+        let launcher = self
+            .ocr_worker
+            .lock()
+            .map(|w| format!("{:?}", w.launcher()))
+            .unwrap_or_else(|_| "unknown".to_string());
+        format!("{launcher} | model_dir={}", self.model_dir.display())
+    }
+
     fn resolve_image_path(&self, image_path: Option<&str>) -> Result<Option<PathBuf>> {
         let Some(path) = image_path.filter(|path| !path.trim().is_empty()) else {
             return Ok(None);

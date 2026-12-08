@@ -3,6 +3,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
@@ -57,6 +58,7 @@ struct RunningWorker {
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
+    stderr_tail: Arc<Mutex<Vec<String>>>,
 }
 
 impl RunningWorker {
@@ -67,7 +69,7 @@ impl RunningWorker {
             .env("PYTHONIOENCODING", "utf-8")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null());
+            .stderr(Stdio::piped());
         #[cfg(windows)]
         {
             // CREATE_NO_WINDOW: keep a console window from flashing over the game.
@@ -86,16 +88,43 @@ impl RunningWorker {
             .stdout
             .take()
             .ok_or_else(|| anyhow!("failed to open ocr worker stdout"))?;
+        let stderr_tail: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        if let Some(stderr) = child.stderr.take() {
+            let tail_ref = stderr_tail.clone();
+            std::thread::spawn(move || {
+                let reader = BufReader::new(stderr);
+                for line in reader.lines().map_while(Result::ok) {
+                    let trimmed = line.trim().to_string();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    eprintln!("[ocr-worker] {trimmed}");
+                    if let Ok(mut buf) = tail_ref.lock() {
+                        buf.push(trimmed);
+                        if buf.len() > 8 {
+                            let excess = buf.len() - 8;
+                            buf.drain(0..excess);
+                        }
+                    }
+                }
+            });
+        }
 
         Ok(Self {
             child,
             stdin,
             stdout: BufReader::new(stdout),
+            stderr_tail,
         })
     }
 
     fn is_alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn last_stderr_summary(&self) -> Option<String> {
+        let buf = self.stderr_tail.lock().ok()?;
+        buf.iter().rev().find(|l| !l.is_empty()).cloned()
     }
 
     fn request(&mut self, id: u64, method: &str, params: Value) -> Result<Value> {
@@ -112,6 +141,9 @@ impl RunningWorker {
         let mut resp_line = String::new();
         let read_bytes = self.stdout.read_line(&mut resp_line)?;
         if read_bytes == 0 {
+            if let Some(detail) = self.last_stderr_summary() {
+                return Err(anyhow!("OCR 进程异常退出：{detail}"));
+            }
             return Err(anyhow!("ocr worker closed stdout unexpectedly"));
         }
         let parsed: Value = serde_json::from_str(resp_line.trim())?;

@@ -52,13 +52,54 @@ def _normalize_lang(lang: Optional[str]) -> str:
     return "ch"
 
 
+def _configure_win32_apis():
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetForegroundWindow.argtypes = []
+    if hasattr(user32, "FindWindowW"):
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = wintypes.HWND
+    if hasattr(user32, "IsIconic"):
+        user32.IsIconic.argtypes = [wintypes.HWND]
+        user32.IsIconic.restype = wintypes.BOOL
+    if hasattr(user32, "IsWindowVisible"):
+        user32.IsWindowVisible.argtypes = [wintypes.HWND]
+        user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    if hasattr(user32, "GetClassNameW"):
+        user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetClassNameW.restype = ctypes.c_int
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    if hasattr(kernel32, "QueryFullProcessImageNameW"):
+        kernel32.QueryFullProcessImageNameW.argtypes = [
+            wintypes.HANDLE,
+            wintypes.DWORD,
+            wintypes.LPWSTR,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    return user32, kernel32
+
+
 def get_foreground_window_title() -> Optional[str]:
     """Best-effort active window title/process name. Returns None if unavailable."""
     if sys.platform == "win32":
         try:
             import ctypes
 
-            user32 = ctypes.windll.user32
+            user32, _ = _configure_win32_apis()
             hwnd = user32.GetForegroundWindow()
             if not hwnd:
                 return None
@@ -89,16 +130,32 @@ def get_foreground_window_title() -> Optional[str]:
     return None
 
 
-def _get_windows_foreground_process_name() -> Optional[str]:
+def _get_windows_foreground_class_name(hwnd: Any) -> Optional[str]:
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        import ctypes
+
+        user32, _ = _configure_win32_apis()
+        if not hasattr(user32, "GetClassNameW"):
+            return None
+        buf = ctypes.create_unicode_buffer(256)
+        n = user32.GetClassNameW(hwnd, buf, 256)
+        return buf.value if n > 0 else None
+    except Exception:
+        return None
+
+
+def _get_windows_foreground_process_name(hwnd: Any = None) -> Optional[str]:
     if sys.platform != "win32":
         return None
     try:
         import ctypes
         from ctypes import wintypes
 
-        user32 = ctypes.windll.user32
-        kernel32 = ctypes.windll.kernel32
-        hwnd = user32.GetForegroundWindow()
+        user32, kernel32 = _configure_win32_apis()
+        if not hwnd:
+            hwnd = user32.GetForegroundWindow()
         if not hwnd:
             return None
         pid = wintypes.DWORD(0)
@@ -123,34 +180,62 @@ def _get_windows_foreground_process_name() -> Optional[str]:
 
 def is_lol_foreground_window() -> tuple[bool, Optional[str]]:
     """
-    Returns whether the foreground window is a non-minimized League window and its title/process.
-    Windows screen capture requires a visible, non-minimized game window.
+    Returns whether the foreground window is a non-minimized League window
+    (or one of our own overlays over a visible League game window).
+    Uses properly typed Win64 ctypes bindings plus Win32 class `RiotWindowClass`
+    which works reliably even across WeGame UAC elevation boundaries.
     """
     if sys.platform == "win32":
         try:
-            import ctypes
-            from ctypes import wintypes
-
-            user32 = ctypes.windll.user32
+            user32, _ = _configure_win32_apis()
             hwnd = user32.GetForegroundWindow()
             if not hwnd:
-                return False, None
-            if hasattr(user32, "IsIconic") and user32.IsIconic(wintypes.HWND(hwnd)):
+                return False, "no_foreground_window"
+            if hasattr(user32, "IsIconic") and user32.IsIconic(hwnd):
                 return False, "minimized"
-            if hasattr(user32, "IsWindowVisible") and not user32.IsWindowVisible(wintypes.HWND(hwnd)):
+            if hasattr(user32, "IsWindowVisible") and not user32.IsWindowVisible(hwnd):
                 return False, "hidden"
-        except Exception:
-            pass
 
-    proc_name = _get_windows_foreground_process_name()
-    if proc_name:
-        plower = proc_name.lower()
-        if plower in ("league of legends.exe", "leagueclientux.exe", "leagueclient.exe"):
-            return True, proc_name
+            cls_name = (_get_windows_foreground_class_name(hwnd) or "").strip()
+            if cls_name == "RiotWindowClass":
+                return True, cls_name
+
+            proc_name = _get_windows_foreground_process_name(hwnd)
+            if proc_name:
+                plower = proc_name.lower()
+                if plower in ("league of legends.exe", "leagueclientux.exe", "leagueclient.exe"):
+                    return True, proc_name
+
+            title = get_foreground_window_title() or ""
+            lower = title.lower()
+            keywords = (
+                "league of legends",
+                "leagueclient",
+                "英雄联盟",
+                "리그 오브 레전드",
+            )
+            if any(k in lower for k in keywords):
+                return True, title
+
+            # If our own overlay or WeGame HUD briefly took focus while the League
+            # game window (`RiotWindowClass`) is visible & not minimized, allow OCR.
+            riot_hwnd = user32.FindWindowW("RiotWindowClass", None) if hasattr(user32, "FindWindowW") else None
+            if riot_hwnd and not user32.IsIconic(riot_hwnd) and user32.IsWindowVisible(riot_hwnd):
+                is_helper_fg = (
+                    "haxassistant" in lower
+                    or "hexbox" in lower
+                    or (proc_name and proc_name.lower() in ("haxassistant.exe", "hexbox-desktop.exe", "tgp_daemon.exe", "wegame.exe"))
+                )
+                if is_helper_fg:
+                    return True, f"{title or proc_name or cls_name} (over RiotWindowClass)"
+
+            return False, title or proc_name or cls_name or "unknown"
+        except Exception as exc:
+            return True, f"win32_guard_fallback:{exc}"
 
     title = get_foreground_window_title()
     if not title:
-        return sys.platform != "win32", proc_name
+        return True, None
     lower = title.lower()
     keywords = (
         "league of legends",

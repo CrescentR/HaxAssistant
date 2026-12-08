@@ -20,7 +20,7 @@ pub const OVERLAYS: [(&str, f64, f64); 6] = [
     ("formula-item-overlay", 420.0, 420.0),
     ("champ-select-overlay", 420.0, 540.0),
     ("player-scores-overlay", 640.0, 240.0),
-    ("death-hint-overlay", 460.0, 104.0),
+    ("death-hint-overlay", 640.0, 88.0),
     (LAUNCHER_LABEL, 52.0, 52.0),
 ];
 
