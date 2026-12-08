@@ -4,143 +4,196 @@
     "hero": "黑暗之女",
     "full_name": "黑暗之女",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "黑暗之女",
+      "安妮",
+      "Annie",
+      "annie",
       "1"
     ],
     "win_rate": 0.498215,
-    "pick_rate": 0.002336,
+    "pick_rate": 0.02336,
     "games": 1592405,
     "wins": 793360,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Annie",
+    "avg_damage": 31441.5,
+    "avg_damage_taken": 22980.0,
+    "avg_heal_shield": 1365.0
   },
   {
     "id": "2",
     "hero": "狂战士",
     "full_name": "狂战士",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "狂战士",
+      "奥拉夫",
+      "Olaf",
+      "olaf",
       "2"
     ],
     "win_rate": 0.477425,
-    "pick_rate": 0.00184,
+    "pick_rate": 0.018404,
     "games": 1254545,
     "wins": 598951,
     "hex_score": 45.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Olaf",
+    "avg_damage": 37647.0,
+    "avg_damage_taken": 43965.0,
+    "avg_heal_shield": 10275.0
   },
   {
     "id": "3",
     "hero": "正义巨像",
     "full_name": "正义巨像",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "法师"
     ],
     "search_terms": [
       "正义巨像",
+      "加里奥",
+      "Galio",
+      "galio",
       "3"
     ],
     "win_rate": 0.529598,
-    "pick_rate": 0.005623,
+    "pick_rate": 0.056233,
     "games": 3833240,
     "wins": 2030078,
     "hex_score": 77.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Galio",
+    "avg_damage": 31926.0,
+    "avg_damage_taken": 56835.0,
+    "avg_heal_shield": 6405.0
   },
   {
     "id": "4",
     "hero": "卡牌大师",
     "full_name": "卡牌大师",
     "roles": [
-      "法师"
+      "法师",
+      "射手"
     ],
     "search_terms": [
       "卡牌大师",
+      "崔斯特",
+      "TwistedFate",
+      "twistedfate",
       "4"
     ],
     "win_rate": 0.567044,
-    "pick_rate": 0.011867,
+    "pick_rate": 0.118672,
     "games": 8089485,
     "wins": 4587094,
     "hex_score": 86.6,
     "hex_tier": "hang",
     "hex_label": "夯",
-    "hex_tier_color": "#c41e3a"
+    "hex_tier_color": "#c41e3a",
+    "ddragon_key": "TwistedFate",
+    "avg_damage": 35010.0,
+    "avg_damage_taken": 22605.0,
+    "avg_heal_shield": 1800.0
   },
   {
     "id": "5",
     "hero": "德邦总管",
     "full_name": "德邦总管",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "德邦总管",
+      "赵信",
+      "XinZhao",
+      "xinzhao",
       "5"
     ],
     "win_rate": 0.550865,
-    "pick_rate": 0.009709,
+    "pick_rate": 0.097088,
     "games": 6618198,
     "wins": 3645735,
     "hex_score": 83.5,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "XinZhao",
+    "avg_damage": 38731.5,
+    "avg_damage_taken": 57210.0,
+    "avg_heal_shield": 21990.0
   },
   {
     "id": "6",
     "hero": "无畏战车",
     "full_name": "无畏战车",
     "roles": [
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "无畏战车",
+      "厄加特",
+      "Urgot",
+      "urgot",
       "6"
     ],
     "win_rate": 0.459938,
-    "pick_rate": 0.003005,
+    "pick_rate": 0.030054,
     "games": 2048671,
     "wins": 942261,
     "hex_score": 39.1,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Urgot",
+    "avg_damage": 36408.0,
+    "avg_damage_taken": 55005.0,
+    "avg_heal_shield": 5340.0
   },
   {
     "id": "7",
     "hero": "诡术妖姬",
     "full_name": "诡术妖姬",
     "roles": [
+      "刺客",
       "法师"
     ],
     "search_terms": [
       "诡术妖姬",
+      "乐芙兰",
+      "Leblanc",
+      "leblanc",
       "7"
     ],
     "win_rate": 0.438269,
-    "pick_rate": 0.003202,
+    "pick_rate": 0.032017,
     "games": 2182513,
     "wins": 956528,
     "hex_score": 34.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Leblanc",
+    "avg_damage": 34596.0,
+    "avg_damage_taken": 25005.0,
+    "avg_heal_shield": 2190.0
   },
   {
     "id": "8",
@@ -148,20 +201,27 @@
     "full_name": "猩红收割者",
     "roles": [
       "法师",
-      "坦克"
+      "战士"
     ],
     "search_terms": [
       "猩红收割者",
+      "弗拉基米尔",
+      "Vladimir",
+      "vladimir",
       "8"
     ],
     "win_rate": 0.482776,
-    "pick_rate": 0.007002,
+    "pick_rate": 0.070022,
     "games": 4773147,
     "wins": 2304360,
     "hex_score": 47.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Vladimir",
+    "avg_damage": 38695.5,
+    "avg_damage_taken": 47220.0,
+    "avg_heal_shield": 27000.0
   },
   {
     "id": "9",
@@ -169,103 +229,138 @@
     "full_name": "远古恐惧",
     "roles": [
       "法师",
-      "坦克"
+      "辅助"
     ],
     "search_terms": [
       "远古恐惧",
+      "费德提克",
+      "Fiddlesticks",
+      "fiddlesticks",
       "9"
     ],
     "win_rate": 0.472116,
-    "pick_rate": 0.003651,
+    "pick_rate": 0.036506,
     "games": 2488485,
     "wins": 1174853,
     "hex_score": 43.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Fiddlesticks",
+    "avg_damage": 34567.5,
+    "avg_damage_taken": 33315.0,
+    "avg_heal_shield": 8340.0
   },
   {
     "id": "10",
     "hero": "正义天使",
     "full_name": "正义天使",
     "roles": [
-      "射手"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "正义天使",
+      "凯尔",
+      "Kayle",
+      "kayle",
       "10"
     ],
     "win_rate": 0.55575,
-    "pick_rate": 0.006488,
+    "pick_rate": 0.064876,
     "games": 4422408,
     "wins": 2457755,
     "hex_score": 84.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Kayle",
+    "avg_damage": 34291.5,
+    "avg_damage_taken": 28275.0,
+    "avg_heal_shield": 7995.0
   },
   {
     "id": "11",
     "hero": "无极剑圣",
     "full_name": "无极剑圣",
     "roles": [
-      "射手",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "无极剑圣",
+      "易",
+      "MasterYi",
+      "masteryi",
       "11"
     ],
     "win_rate": 0.536119,
-    "pick_rate": 0.011011,
+    "pick_rate": 0.110114,
     "games": 7506099,
     "wins": 4024163,
     "hex_score": 79.8,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "MasterYi",
+    "avg_damage": 40417.5,
+    "avg_damage_taken": 32700.0,
+    "avg_heal_shield": 5235.0
   },
   {
     "id": "12",
     "hero": "牛头酋长",
     "full_name": "牛头酋长",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "牛头酋长",
+      "阿利斯塔",
+      "Alistar",
+      "alistar",
       "12"
     ],
     "win_rate": 0.523676,
-    "pick_rate": 0.005528,
+    "pick_rate": 0.055282,
     "games": 3768360,
     "wins": 1973398,
     "hex_score": 75.3,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Alistar",
+    "avg_damage": 26031.0,
+    "avg_damage_taken": 65280.0,
+    "avg_heal_shield": 23655.0
   },
   {
     "id": "13",
     "hero": "符文法师",
     "full_name": "符文法师",
     "roles": [
-      "法师",
-      "坦克"
+      "法师"
     ],
     "search_terms": [
       "符文法师",
+      "瑞兹",
+      "Ryze",
+      "ryze",
       "13"
     ],
     "win_rate": 0.524171,
-    "pick_rate": 0.010023,
+    "pick_rate": 0.10023,
     "games": 6832361,
     "wins": 3581323,
     "hex_score": 75.5,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Ryze",
+    "avg_damage": 41712.0,
+    "avg_damage_taken": 38850.0,
+    "avg_heal_shield": 7245.0
   },
   {
     "id": "14",
@@ -273,20 +368,27 @@
     "full_name": "亡灵战神",
     "roles": [
       "坦克",
-      "辅助"
+      "战士"
     ],
     "search_terms": [
       "亡灵战神",
+      "赛恩",
+      "Sion",
+      "sion",
       "14"
     ],
     "win_rate": 0.501045,
-    "pick_rate": 0.004817,
+    "pick_rate": 0.048166,
     "games": 3283317,
     "wins": 1645091,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Sion",
+    "avg_damage": 40911.0,
+    "avg_damage_taken": 97410.0,
+    "avg_heal_shield": 11175.0
   },
   {
     "id": "15",
@@ -297,301 +399,414 @@
     ],
     "search_terms": [
       "战争女神",
+      "希维尔",
+      "Sivir",
+      "sivir",
       "15"
     ],
     "win_rate": 0.482439,
-    "pick_rate": 0.005387,
+    "pick_rate": 0.053873,
     "games": 3672355,
     "wins": 1771688,
     "hex_score": 47.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Sivir",
+    "avg_damage": 35095.5,
+    "avg_damage_taken": 25080.0,
+    "avg_heal_shield": 3765.0
   },
   {
     "id": "16",
     "hero": "众星之子",
     "full_name": "众星之子",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "众星之子",
+      "索拉卡",
+      "Soraka",
+      "soraka",
       "16"
     ],
     "win_rate": 0.511168,
-    "pick_rate": 0.003643,
+    "pick_rate": 0.036433,
     "games": 2483487,
     "wins": 1269480,
     "hex_score": 68.2,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Soraka",
+    "avg_damage": 10126.5,
+    "avg_damage_taken": 26070.0,
+    "avg_heal_shield": 34665.0
   },
   {
     "id": "17",
     "hero": "迅捷斥候",
     "full_name": "迅捷斥候",
     "roles": [
+      "射手",
       "法师"
     ],
     "search_terms": [
       "迅捷斥候",
+      "提莫",
+      "Teemo",
+      "teemo",
       "17"
     ],
     "win_rate": 0.537926,
-    "pick_rate": 0.013774,
+    "pick_rate": 0.137741,
     "games": 9389316,
     "wins": 5050754,
     "hex_score": 80.3,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Teemo",
+    "avg_damage": 32479.5,
+    "avg_damage_taken": 21930.0,
+    "avg_heal_shield": 1695.0
   },
   {
     "id": "18",
     "hero": "麦林炮手",
     "full_name": "麦林炮手",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "麦林炮手",
+      "崔丝塔娜",
+      "Tristana",
+      "tristana",
       "18"
     ],
     "win_rate": 0.472237,
-    "pick_rate": 0.006842,
+    "pick_rate": 0.068421,
     "games": 4664044,
     "wins": 2202535,
     "hex_score": 43.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Tristana",
+    "avg_damage": 36834.0,
+    "avg_damage_taken": 26070.0,
+    "avg_heal_shield": 3285.0
   },
   {
     "id": "19",
     "hero": "祖安怒兽",
     "full_name": "祖安怒兽",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "祖安怒兽",
+      "沃里克",
+      "Warwick",
+      "warwick",
       "19"
     ],
     "win_rate": 0.485778,
-    "pick_rate": 0.002435,
+    "pick_rate": 0.02435,
     "games": 1659857,
     "wins": 806322,
     "hex_score": 49.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Warwick",
+    "avg_damage": 36483.0,
+    "avg_damage_taken": 58710.0,
+    "avg_heal_shield": 22050.0
   },
   {
     "id": "20",
     "hero": "雪原双子",
     "full_name": "雪原双子",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "法师"
     ],
     "search_terms": [
       "雪原双子",
+      "努努和威朗普",
+      "Nunu",
+      "nunu",
       "20"
     ],
     "win_rate": 0.457144,
-    "pick_rate": 0.002474,
+    "pick_rate": 0.024737,
     "games": 1686232,
     "wins": 770851,
     "hex_score": 38.4,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Nunu",
+    "avg_damage": 31366.5,
+    "avg_damage_taken": 38505.0,
+    "avg_heal_shield": 11925.0
   },
   {
     "id": "21",
     "hero": "赏金猎人",
     "full_name": "赏金猎人",
     "roles": [
+      "射手",
       "法师"
     ],
     "search_terms": [
       "赏金猎人",
+      "厄运小姐",
+      "MissFortune",
+      "missfortune",
       "21"
     ],
     "win_rate": 0.506492,
-    "pick_rate": 0.013744,
+    "pick_rate": 0.137439,
     "games": 9368776,
     "wins": 4745206,
     "hex_score": 63.9,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "MissFortune",
+    "avg_damage": 35290.5,
+    "avg_damage_taken": 21585.0,
+    "avg_heal_shield": 1950.0
   },
   {
     "id": "22",
     "hero": "寒冰射手",
     "full_name": "寒冰射手",
     "roles": [
-      "射手"
+      "射手",
+      "辅助"
     ],
     "search_terms": [
       "寒冰射手",
+      "艾希",
+      "Ashe",
+      "ashe",
       "22"
     ],
     "win_rate": 0.440953,
-    "pick_rate": 0.014632,
+    "pick_rate": 0.146321,
     "games": 9974216,
     "wins": 4398165,
     "hex_score": 34.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Ashe",
+    "avg_damage": 25833.0,
+    "avg_damage_taken": 18915.0,
+    "avg_heal_shield": 1665.0
   },
   {
     "id": "23",
     "hero": "蛮族之王",
     "full_name": "蛮族之王",
     "roles": [
-      "射手",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "蛮族之王",
+      "泰达米尔",
+      "Tryndamere",
+      "tryndamere",
       "23"
     ],
     "win_rate": 0.509494,
-    "pick_rate": 0.007531,
+    "pick_rate": 0.075306,
     "games": 5133334,
     "wins": 2615402,
     "hex_score": 66.8,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Tryndamere",
+    "avg_damage": 39115.5,
+    "avg_damage_taken": 44145.0,
+    "avg_heal_shield": 10785.0
   },
   {
     "id": "24",
     "hero": "武器大师",
     "full_name": "武器大师",
     "roles": [
-      "坦克"
+      "战士"
     ],
     "search_terms": [
       "武器大师",
+      "贾克斯",
+      "Jax",
+      "jax",
       "24"
     ],
     "win_rate": 0.497198,
-    "pick_rate": 0.005801,
+    "pick_rate": 0.058007,
     "games": 3954119,
     "wins": 1965981,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Jax",
+    "avg_damage": 36462.0,
+    "avg_damage_taken": 41655.0,
+    "avg_heal_shield": 6135.0
   },
   {
     "id": "25",
     "hero": "堕落天使",
     "full_name": "堕落天使",
     "roles": [
+      "辅助",
       "法师"
     ],
     "search_terms": [
       "堕落天使",
+      "莫甘娜",
+      "Morgana",
+      "morgana",
       "25"
     ],
     "win_rate": 0.542012,
-    "pick_rate": 0.01009,
+    "pick_rate": 0.1009,
     "games": 6878013,
     "wins": 3727969,
     "hex_score": 81.4,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Morgana",
+    "avg_damage": 31717.5,
+    "avg_damage_taken": 24555.0,
+    "avg_heal_shield": 5445.0
   },
   {
     "id": "26",
     "hero": "时光守护者",
     "full_name": "时光守护者",
     "roles": [
+      "辅助",
       "法师"
     ],
     "search_terms": [
       "时光守护者",
+      "基兰",
+      "Zilean",
+      "zilean",
       "26"
     ],
     "win_rate": 0.526276,
-    "pick_rate": 0.004581,
+    "pick_rate": 0.045813,
     "games": 3122900,
     "wins": 1643507,
     "hex_score": 76.4,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Zilean",
+    "avg_damage": 24150.0,
+    "avg_damage_taken": 23205.0,
+    "avg_heal_shield": 8730.0
   },
   {
     "id": "27",
     "hero": "炼金术士",
     "full_name": "炼金术士",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "法师"
     ],
     "search_terms": [
       "炼金术士",
+      "辛吉德",
+      "Singed",
+      "singed",
       "27"
     ],
     "win_rate": 0.500915,
-    "pick_rate": 0.006353,
+    "pick_rate": 0.06353,
     "games": 4330616,
     "wins": 2169269,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Singed",
+    "avg_damage": 34446.0,
+    "avg_damage_taken": 49305.0,
+    "avg_heal_shield": 7050.0
   },
   {
     "id": "28",
     "hero": "痛苦之拥",
     "full_name": "痛苦之拥",
     "roles": [
+      "刺客",
       "法师"
     ],
     "search_terms": [
       "痛苦之拥",
+      "伊芙琳",
+      "Evelynn",
+      "evelynn",
       "28"
     ],
     "win_rate": 0.470129,
-    "pick_rate": 0.001018,
+    "pick_rate": 0.010175,
     "games": 693608,
     "wins": 326085,
     "hex_score": 42.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Evelynn",
+    "avg_damage": 40054.5,
+    "avg_damage_taken": 28455.0,
+    "avg_heal_shield": 6270.0
   },
   {
     "id": "29",
     "hero": "瘟疫之源",
     "full_name": "瘟疫之源",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "瘟疫之源",
+      "图奇",
+      "Twitch",
+      "twitch",
       "29"
     ],
     "win_rate": 0.47463,
-    "pick_rate": 0.008455,
+    "pick_rate": 0.084548,
     "games": 5763386,
     "wins": 2735478,
     "hex_score": 44.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Twitch",
+    "avg_damage": 39103.5,
+    "avg_damage_taken": 25005.0,
+    "avg_heal_shield": 2670.0
   },
   {
     "id": "30",
@@ -602,57 +817,79 @@
     ],
     "search_terms": [
       "死亡颂唱者",
+      "卡尔萨斯",
+      "Karthus",
+      "karthus",
       "30"
     ],
     "win_rate": 0.459646,
-    "pick_rate": 0.01193,
+    "pick_rate": 0.119299,
     "games": 8132210,
     "wins": 3737934,
     "hex_score": 39.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Karthus",
+    "avg_damage": 51772.5,
+    "avg_damage_taken": 31305.0,
+    "avg_heal_shield": 645.0
   },
   {
     "id": "31",
     "hero": "虚空恐惧",
     "full_name": "虚空恐惧",
     "roles": [
-      "坦克"
+      "坦克",
+      "法师"
     ],
     "search_terms": [
       "虚空恐惧",
+      "科加斯",
+      "Chogath",
+      "chogath",
       "31"
     ],
     "win_rate": 0.474685,
-    "pick_rate": 0.007453,
+    "pick_rate": 0.074525,
     "games": 5080125,
     "wins": 2411460,
     "hex_score": 44.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Chogath",
+    "avg_damage": 34713.0,
+    "avg_damage_taken": 65475.0,
+    "avg_heal_shield": 9090.0
   },
   {
     "id": "32",
     "hero": "殇之木乃伊",
     "full_name": "殇之木乃伊",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "殇之木乃伊",
+      "阿木木",
+      "Amumu",
+      "amumu",
       "32"
     ],
     "win_rate": 0.481723,
-    "pick_rate": 0.004079,
+    "pick_rate": 0.040789,
     "games": 2780458,
     "wins": 1339410,
     "hex_score": 47.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Amumu",
+    "avg_damage": 33487.5,
+    "avg_damage_taken": 57555.0,
+    "avg_heal_shield": 4875.0
   },
   {
     "id": "33",
@@ -663,16 +900,23 @@
     ],
     "search_terms": [
       "披甲龙龟",
+      "拉莫斯",
+      "Rammus",
+      "rammus",
       "33"
     ],
     "win_rate": 0.462065,
-    "pick_rate": 0.0017,
+    "pick_rate": 0.017004,
     "games": 1159075,
     "wins": 535568,
     "hex_score": 39.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Rammus",
+    "avg_damage": 25582.5,
+    "avg_damage_taken": 59325.0,
+    "avg_heal_shield": 6285.0
   },
   {
     "id": "34",
@@ -683,36 +927,50 @@
     ],
     "search_terms": [
       "冰晶凤凰",
+      "艾尼维亚",
+      "Anivia",
+      "anivia",
       "34"
     ],
     "win_rate": 0.449447,
-    "pick_rate": 0.002237,
+    "pick_rate": 0.022375,
     "games": 1525227,
     "wins": 685509,
     "hex_score": 36.5,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Anivia",
+    "avg_damage": 27468.0,
+    "avg_damage_taken": 30330.0,
+    "avg_heal_shield": 4020.0
   },
   {
     "id": "35",
     "hero": "恶魔小丑",
     "full_name": "恶魔小丑",
     "roles": [
-      "法师"
+      "刺客"
     ],
     "search_terms": [
       "恶魔小丑",
+      "萨科",
+      "Shaco",
+      "shaco",
       "35"
     ],
     "win_rate": 0.480862,
-    "pick_rate": 0.010067,
+    "pick_rate": 0.100665,
     "games": 6862027,
     "wins": 3299689,
     "hex_score": 46.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Shaco",
+    "avg_damage": 32107.5,
+    "avg_damage_taken": 24315.0,
+    "avg_heal_shield": 2085.0
   },
   {
     "id": "36",
@@ -720,125 +978,166 @@
     "full_name": "祖安狂人",
     "roles": [
       "坦克",
-      "辅助"
+      "战士"
     ],
     "search_terms": [
       "祖安狂人",
+      "蒙多医生",
+      "DrMundo",
+      "drmundo",
       "36"
     ],
     "win_rate": 0.516993,
-    "pick_rate": 0.008666,
+    "pick_rate": 0.086663,
     "games": 5907493,
     "wins": 3054133,
     "hex_score": 72.0,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "DrMundo",
+    "avg_damage": 40818.0,
+    "avg_damage_taken": 79380.0,
+    "avg_heal_shield": 16230.0
   },
   {
     "id": "37",
     "hero": "琴瑟仙女",
     "full_name": "琴瑟仙女",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "琴瑟仙女",
+      "娑娜",
+      "Sona",
+      "sona",
       "37"
     ],
     "win_rate": 0.542699,
-    "pick_rate": 0.004745,
+    "pick_rate": 0.047448,
     "games": 3234349,
     "wins": 1755279,
     "hex_score": 81.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Sona",
+    "avg_damage": 17553.0,
+    "avg_damage_taken": 26325.0,
+    "avg_heal_shield": 17925.0
   },
   {
     "id": "38",
     "hero": "虚空行者",
     "full_name": "虚空行者",
     "roles": [
-      "法师",
-      "坦克"
+      "刺客",
+      "法师"
     ],
     "search_terms": [
       "虚空行者",
+      "卡萨丁",
+      "Kassadin",
+      "kassadin",
       "38"
     ],
     "win_rate": 0.50515,
-    "pick_rate": 0.003261,
+    "pick_rate": 0.032614,
     "games": 2223209,
     "wins": 1123053,
     "hex_score": 62.3,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Kassadin",
+    "avg_damage": 37234.5,
+    "avg_damage_taken": 37620.0,
+    "avg_heal_shield": 5280.0
   },
   {
     "id": "39",
     "hero": "刀锋舞者",
     "full_name": "刀锋舞者",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "刀锋舞者",
+      "艾瑞莉娅",
+      "Irelia",
+      "irelia",
       "39"
     ],
     "win_rate": 0.498978,
-    "pick_rate": 0.003747,
+    "pick_rate": 0.037468,
     "games": 2554044,
     "wins": 1274411,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Irelia",
+    "avg_damage": 37315.5,
+    "avg_damage_taken": 45090.0,
+    "avg_heal_shield": 9735.0
   },
   {
     "id": "40",
     "hero": "风暴之怒",
     "full_name": "风暴之怒",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "风暴之怒",
+      "迦娜",
+      "Janna",
+      "janna",
       "40"
     ],
     "win_rate": 0.539436,
-    "pick_rate": 0.002168,
+    "pick_rate": 0.021681,
     "games": 1477911,
     "wins": 797239,
     "hex_score": 80.7,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Janna",
+    "avg_damage": 12622.5,
+    "avg_damage_taken": 20445.0,
+    "avg_heal_shield": 13920.0
   },
   {
     "id": "41",
     "hero": "海洋之灾",
     "full_name": "海洋之灾",
     "roles": [
-      "射手",
       "战士"
     ],
     "search_terms": [
       "海洋之灾",
+      "普朗克",
+      "Gangplank",
+      "gangplank",
       "41"
     ],
     "win_rate": 0.486145,
-    "pick_rate": 0.010932,
+    "pick_rate": 0.109325,
     "games": 7452294,
     "wins": 3622894,
     "hex_score": 49.9,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Gangplank",
+    "avg_damage": 40642.5,
+    "avg_damage_taken": 31125.0,
+    "avg_heal_shield": 7695.0
   },
   {
     "id": "42",
@@ -846,20 +1145,27 @@
     "full_name": "英勇投弹手",
     "roles": [
       "射手",
-      "战士"
+      "法师"
     ],
     "search_terms": [
       "英勇投弹手",
+      "库奇",
+      "Corki",
+      "corki",
       "42"
     ],
     "win_rate": 0.520852,
-    "pick_rate": 0.009005,
+    "pick_rate": 0.090054,
     "games": 6138665,
     "wins": 3197334,
     "hex_score": 74.0,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Corki",
+    "avg_damage": 42970.5,
+    "avg_damage_taken": 27405.0,
+    "avg_heal_shield": 4110.0
   },
   {
     "id": "43",
@@ -871,37 +1177,51 @@
     ],
     "search_terms": [
       "天启者",
+      "卡尔玛",
+      "Karma",
+      "karma",
       "43"
     ],
     "win_rate": 0.490776,
-    "pick_rate": 0.00353,
+    "pick_rate": 0.035296,
     "games": 2405998,
     "wins": 1180807,
     "hex_score": 53.4,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Karma",
+    "avg_damage": 21465.0,
+    "avg_damage_taken": 21330.0,
+    "avg_heal_shield": 3615.0
   },
   {
     "id": "44",
     "hero": "瓦洛兰之盾",
     "full_name": "瓦洛兰之盾",
     "roles": [
-      "坦克",
-      "辅助"
+      "辅助",
+      "坦克"
     ],
     "search_terms": [
       "瓦洛兰之盾",
+      "塔里克",
+      "Taric",
+      "taric",
       "44"
     ],
     "win_rate": 0.527032,
-    "pick_rate": 0.001074,
+    "pick_rate": 0.010743,
     "games": 732289,
     "wins": 385940,
     "hex_score": 76.7,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Taric",
+    "avg_damage": 20439.0,
+    "avg_damage_taken": 58020.0,
+    "avg_heal_shield": 21165.0
   },
   {
     "id": "45",
@@ -912,37 +1232,51 @@
     ],
     "search_terms": [
       "邪恶小法师",
+      "维迦",
+      "Veigar",
+      "veigar",
       "45"
     ],
     "win_rate": 0.497337,
-    "pick_rate": 0.007042,
+    "pick_rate": 0.07042,
     "games": 4800317,
     "wins": 2387373,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Veigar",
+    "avg_damage": 30355.5,
+    "avg_damage_taken": 24555.0,
+    "avg_heal_shield": 3240.0
   },
   {
     "id": "48",
     "hero": "巨魔之王",
     "full_name": "巨魔之王",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "巨魔之王",
+      "特朗德尔",
+      "Trundle",
+      "trundle",
       "48"
     ],
     "win_rate": 0.509695,
-    "pick_rate": 0.009789,
+    "pick_rate": 0.097887,
     "games": 6672652,
     "wins": 3401019,
     "hex_score": 67.0,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Trundle",
+    "avg_damage": 30378.0,
+    "avg_damage_taken": 46965.0,
+    "avg_heal_shield": 17490.0
   },
   {
     "id": "50",
@@ -950,20 +1284,27 @@
     "full_name": "诺克萨斯统领",
     "roles": [
       "法师",
-      "坦克"
+      "辅助"
     ],
     "search_terms": [
       "诺克萨斯统领",
+      "斯维因",
+      "Swain",
+      "swain",
       "50"
     ],
     "win_rate": 0.494026,
-    "pick_rate": 0.009566,
+    "pick_rate": 0.095663,
     "games": 6521048,
     "wins": 3221565,
     "hex_score": 56.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Swain",
+    "avg_damage": 39630.0,
+    "avg_damage_taken": 75795.0,
+    "avg_heal_shield": 31515.0
   },
   {
     "id": "51",
@@ -974,571 +1315,777 @@
     ],
     "search_terms": [
       "皮城女警",
+      "凯特琳",
+      "Caitlyn",
+      "caitlyn",
       "51"
     ],
     "win_rate": 0.497883,
-    "pick_rate": 0.013741,
+    "pick_rate": 0.137414,
     "games": 9367072,
     "wins": 4663702,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Caitlyn",
+    "avg_damage": 39141.0,
+    "avg_damage_taken": 23955.0,
+    "avg_heal_shield": 3270.0
   },
   {
     "id": "53",
     "hero": "蒸汽机器人",
     "full_name": "蒸汽机器人",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "蒸汽机器人",
+      "布里茨",
+      "Blitzcrank",
+      "blitzcrank",
       "53"
     ],
     "win_rate": 0.469392,
-    "pick_rate": 0.007181,
+    "pick_rate": 0.071812,
     "games": 4895181,
     "wins": 2297760,
     "hex_score": 42.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Blitzcrank",
+    "avg_damage": 23008.5,
+    "avg_damage_taken": 40740.0,
+    "avg_heal_shield": 3435.0
   },
   {
     "id": "54",
     "hero": "熔岩巨兽",
     "full_name": "熔岩巨兽",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "法师"
     ],
     "search_terms": [
       "熔岩巨兽",
+      "墨菲特",
+      "Malphite",
+      "malphite",
       "54"
     ],
     "win_rate": 0.481516,
-    "pick_rate": 0.010358,
+    "pick_rate": 0.103575,
     "games": 7060376,
     "wins": 3399686,
     "hex_score": 47.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Malphite",
+    "avg_damage": 31378.5,
+    "avg_damage_taken": 32400.0,
+    "avg_heal_shield": 2400.0
   },
   {
     "id": "55",
     "hero": "不祥之刃",
     "full_name": "不祥之刃",
     "roles": [
-      "射手",
-      "坦克"
+      "刺客",
+      "法师"
     ],
     "search_terms": [
       "不祥之刃",
+      "卡特琳娜",
+      "Katarina",
+      "katarina",
       "55"
     ],
     "win_rate": 0.496764,
-    "pick_rate": 0.007854,
+    "pick_rate": 0.078535,
     "games": 5353500,
     "wins": 2659428,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Katarina",
+    "avg_damage": 42373.5,
+    "avg_damage_taken": 35580.0,
+    "avg_heal_shield": 4260.0
   },
   {
     "id": "56",
     "hero": "永恒梦魇",
     "full_name": "永恒梦魇",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "永恒梦魇",
+      "魔腾",
+      "Nocturne",
+      "nocturne",
       "56"
     ],
     "win_rate": 0.48727,
-    "pick_rate": 0.003818,
+    "pick_rate": 0.038183,
     "games": 2602836,
     "wins": 1268284,
     "hex_score": 50.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Nocturne",
+    "avg_damage": 37495.5,
+    "avg_damage_taken": 33060.0,
+    "avg_heal_shield": 4275.0
   },
   {
     "id": "57",
     "hero": "扭曲树精",
     "full_name": "扭曲树精",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "扭曲树精",
+      "茂凯",
+      "Maokai",
+      "maokai",
       "57"
     ],
     "win_rate": 0.496337,
-    "pick_rate": 0.008092,
+    "pick_rate": 0.080917,
     "games": 5515868,
     "wins": 2737728,
     "hex_score": 59.8,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Maokai",
+    "avg_damage": 33052.5,
+    "avg_damage_taken": 55575.0,
+    "avg_heal_shield": 13935.0
   },
   {
     "id": "58",
     "hero": "荒漠屠夫",
     "full_name": "荒漠屠夫",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "荒漠屠夫",
+      "雷克顿",
+      "Renekton",
+      "renekton",
       "58"
     ],
     "win_rate": 0.456272,
-    "pick_rate": 0.004185,
+    "pick_rate": 0.041854,
     "games": 2853051,
     "wins": 1301766,
     "hex_score": 38.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Renekton",
+    "avg_damage": 31863.0,
+    "avg_damage_taken": 52005.0,
+    "avg_heal_shield": 11805.0
   },
   {
     "id": "59",
     "hero": "德玛西亚皇子",
     "full_name": "德玛西亚皇子",
     "roles": [
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "德玛西亚皇子",
+      "嘉文四世",
+      "JarvanIV",
+      "jarvaniv",
       "59"
     ],
     "win_rate": 0.458004,
-    "pick_rate": 0.008818,
+    "pick_rate": 0.088182,
     "games": 6011105,
     "wins": 2753111,
     "hex_score": 38.6,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "JarvanIV",
+    "avg_damage": 34056.0,
+    "avg_damage_taken": 38670.0,
+    "avg_heal_shield": 4260.0
   },
   {
     "id": "60",
     "hero": "蜘蛛女皇",
     "full_name": "蜘蛛女皇",
     "roles": [
+      "刺客",
       "法师"
     ],
     "search_terms": [
       "蜘蛛女皇",
+      "伊莉丝",
+      "Elise",
+      "elise",
       "60"
     ],
     "win_rate": 0.476769,
-    "pick_rate": 0.001218,
+    "pick_rate": 0.012177,
     "games": 830090,
     "wins": 395761,
     "hex_score": 44.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Elise",
+    "avg_damage": 35026.5,
+    "avg_damage_taken": 26265.0,
+    "avg_heal_shield": 3960.0
   },
   {
     "id": "61",
     "hero": "发条魔灵",
     "full_name": "发条魔灵",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "发条魔灵",
+      "奥莉安娜",
+      "Orianna",
+      "orianna",
       "61"
     ],
     "win_rate": 0.488816,
-    "pick_rate": 0.003673,
+    "pick_rate": 0.036728,
     "games": 2503613,
     "wins": 1223805,
     "hex_score": 51.8,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Orianna",
+    "avg_damage": 30306.0,
+    "avg_damage_taken": 21405.0,
+    "avg_heal_shield": 1890.0
   },
   {
     "id": "62",
     "hero": "齐天大圣",
     "full_name": "齐天大圣",
     "roles": [
-      "射手",
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "齐天大圣",
+      "孙悟空",
+      "MonkeyKing",
+      "monkeyking",
       "62"
     ],
     "win_rate": 0.497724,
-    "pick_rate": 0.005658,
+    "pick_rate": 0.056585,
     "games": 3857200,
     "wins": 1919822,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "MonkeyKing",
+    "avg_damage": 32767.5,
+    "avg_damage_taken": 41415.0,
+    "avg_heal_shield": 5985.0
   },
   {
     "id": "63",
     "hero": "复仇焰魂",
     "full_name": "复仇焰魂",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "复仇焰魂",
+      "布兰德",
+      "Brand",
+      "brand",
       "63"
     ],
     "win_rate": 0.497349,
-    "pick_rate": 0.011204,
+    "pick_rate": 0.112043,
     "games": 7637567,
     "wins": 3798534,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Brand",
+    "avg_damage": 39511.5,
+    "avg_damage_taken": 27090.0,
+    "avg_heal_shield": 2100.0
   },
   {
     "id": "64",
     "hero": "盲僧",
     "full_name": "盲僧",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "盲僧",
+      "李青",
+      "LeeSin",
+      "leesin",
       "64"
     ],
     "win_rate": 0.455314,
-    "pick_rate": 0.00736,
+    "pick_rate": 0.0736,
     "games": 5017050,
     "wins": 2284333,
     "hex_score": 37.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "LeeSin",
+    "avg_damage": 32757.0,
+    "avg_damage_taken": 34620.0,
+    "avg_heal_shield": 6705.0
   },
   {
     "id": "67",
     "hero": "暗夜猎手",
     "full_name": "暗夜猎手",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "暗夜猎手",
+      "薇恩",
+      "Vayne",
+      "vayne",
       "67"
     ],
     "win_rate": 0.508923,
-    "pick_rate": 0.009518,
+    "pick_rate": 0.09518,
     "games": 6488092,
     "wins": 3301937,
     "hex_score": 66.3,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Vayne",
+    "avg_damage": 38034.0,
+    "avg_damage_taken": 25590.0,
+    "avg_heal_shield": 3435.0
   },
   {
     "id": "68",
     "hero": "机械公敌",
     "full_name": "机械公敌",
     "roles": [
-      "法师",
-      "坦克"
+      "战士",
+      "法师"
     ],
     "search_terms": [
       "机械公敌",
+      "兰博",
+      "Rumble",
+      "rumble",
       "68"
     ],
     "win_rate": 0.493016,
-    "pick_rate": 0.005677,
+    "pick_rate": 0.056771,
     "games": 3869905,
     "wins": 1907926,
     "hex_score": 55.6,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Rumble",
+    "avg_damage": 45414.0,
+    "avg_damage_taken": 33810.0,
+    "avg_heal_shield": 3555.0
   },
   {
     "id": "69",
     "hero": "魔蛇之拥",
     "full_name": "魔蛇之拥",
     "roles": [
-      "法师",
-      "坦克"
+      "法师"
     ],
     "search_terms": [
       "魔蛇之拥",
+      "卡西奥佩娅",
+      "Cassiopeia",
+      "cassiopeia",
       "69"
     ],
     "win_rate": 0.458702,
-    "pick_rate": 0.002053,
+    "pick_rate": 0.020532,
     "games": 1399570,
     "wins": 641986,
     "hex_score": 38.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Cassiopeia",
+    "avg_damage": 33880.5,
+    "avg_damage_taken": 32715.0,
+    "avg_heal_shield": 6390.0
   },
   {
     "id": "72",
     "hero": "上古领主",
     "full_name": "上古领主",
     "roles": [
-      "坦克"
+      "坦克",
+      "战士"
     ],
     "search_terms": [
       "上古领主",
+      "斯卡纳",
+      "Skarner",
+      "skarner",
       "72"
     ],
     "win_rate": 0.472668,
-    "pick_rate": 0.002563,
+    "pick_rate": 0.025627,
     "games": 1746883,
     "wins": 825695,
     "hex_score": 43.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Skarner",
+    "avg_damage": 37714.5,
+    "avg_damage_taken": 56190.0,
+    "avg_heal_shield": 6765.0
   },
   {
     "id": "74",
     "hero": "大发明家",
     "full_name": "大发明家",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "大发明家",
+      "黑默丁格",
+      "Heimerdinger",
+      "heimerdinger",
       "74"
     ],
     "win_rate": 0.504804,
-    "pick_rate": 0.003259,
+    "pick_rate": 0.032587,
     "games": 2221375,
     "wins": 1121358,
     "hex_score": 61.8,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Heimerdinger",
+    "avg_damage": 37000.5,
+    "avg_damage_taken": 23085.0,
+    "avg_heal_shield": 1950.0
   },
   {
     "id": "75",
     "hero": "沙漠死神",
     "full_name": "沙漠死神",
     "roles": [
-      "法师",
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "沙漠死神",
+      "内瑟斯",
+      "Nasus",
+      "nasus",
       "75"
     ],
     "win_rate": 0.499083,
-    "pick_rate": 0.005106,
+    "pick_rate": 0.051058,
     "games": 3480426,
     "wins": 1737020,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Nasus",
+    "avg_damage": 32601.0,
+    "avg_damage_taken": 45330.0,
+    "avg_heal_shield": 8805.0
   },
   {
     "id": "76",
     "hero": "狂野女猎手",
     "full_name": "狂野女猎手",
     "roles": [
-      "法师",
-      "辅助"
+      "刺客",
+      "法师"
     ],
     "search_terms": [
       "狂野女猎手",
+      "奈德丽",
+      "Nidalee",
+      "nidalee",
       "76"
     ],
     "win_rate": 0.473555,
-    "pick_rate": 0.007382,
+    "pick_rate": 0.073822,
     "games": 5032166,
     "wins": 2383006,
     "hex_score": 43.6,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Nidalee",
+    "avg_damage": 35149.5,
+    "avg_damage_taken": 24390.0,
+    "avg_heal_shield": 10320.0
   },
   {
     "id": "77",
     "hero": "兽灵行者",
     "full_name": "兽灵行者",
     "roles": [
-      "法师",
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "兽灵行者",
+      "乌迪尔",
+      "Udyr",
+      "udyr",
       "77"
     ],
     "win_rate": 0.475413,
-    "pick_rate": 0.004707,
+    "pick_rate": 0.047065,
     "games": 3208290,
     "wins": 1525264,
     "hex_score": 44.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Udyr",
+    "avg_damage": 45693.0,
+    "avg_damage_taken": 32955.0,
+    "avg_heal_shield": 2685.0
   },
   {
     "id": "78",
     "hero": "圣锤之毅",
     "full_name": "圣锤之毅",
     "roles": [
-      "坦克"
+      "坦克",
+      "战士"
     ],
     "search_terms": [
       "圣锤之毅",
+      "波比",
+      "Poppy",
+      "poppy",
       "78"
     ],
     "win_rate": 0.541461,
-    "pick_rate": 0.003501,
+    "pick_rate": 0.035013,
     "games": 2386728,
     "wins": 1292320,
     "hex_score": 81.3,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Poppy",
+    "avg_damage": 35242.5,
+    "avg_damage_taken": 60645.0,
+    "avg_heal_shield": 8430.0
   },
   {
     "id": "79",
     "hero": "酒桶",
     "full_name": "酒桶",
     "roles": [
-      "法师",
-      "坦克"
+      "战士",
+      "法师"
     ],
     "search_terms": [
       "酒桶",
+      "古拉加斯",
+      "Gragas",
+      "gragas",
       "79"
     ],
     "win_rate": 0.487587,
-    "pick_rate": 0.0053,
+    "pick_rate": 0.052999,
     "games": 3612745,
     "wins": 1761528,
     "hex_score": 50.9,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Gragas",
+    "avg_damage": 33528.0,
+    "avg_damage_taken": 35880.0,
+    "avg_heal_shield": 9960.0
   },
   {
     "id": "80",
     "hero": "不屈之枪",
     "full_name": "不屈之枪",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "不屈之枪",
+      "潘森",
+      "Pantheon",
+      "pantheon",
       "80"
     ],
     "win_rate": 0.508393,
-    "pick_rate": 0.006411,
+    "pick_rate": 0.064112,
     "games": 4370302,
     "wins": 2221829,
     "hex_score": 65.8,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Pantheon",
+    "avg_damage": 39634.5,
+    "avg_damage_taken": 35475.0,
+    "avg_heal_shield": 5010.0
   },
   {
     "id": "81",
     "hero": "探险家",
     "full_name": "探险家",
     "roles": [
-      "战士"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "探险家",
+      "伊泽瑞尔",
+      "Ezreal",
+      "ezreal",
       "81"
     ],
     "win_rate": 0.469191,
-    "pick_rate": 0.013929,
+    "pick_rate": 0.139286,
     "games": 9494693,
     "wins": 4454827,
     "hex_score": 41.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Ezreal",
+    "avg_damage": 38940.0,
+    "avg_damage_taken": 23625.0,
+    "avg_heal_shield": 3390.0
   },
   {
     "id": "82",
     "hero": "铁铠冥魂",
     "full_name": "铁铠冥魂",
     "roles": [
-      "法师",
-      "坦克"
+      "战士",
+      "法师"
     ],
     "search_terms": [
       "铁铠冥魂",
+      "莫德凯撒",
+      "Mordekaiser",
+      "mordekaiser",
       "82"
     ],
     "win_rate": 0.45901,
-    "pick_rate": 0.00662,
+    "pick_rate": 0.066197,
     "games": 4512397,
     "wins": 2071235,
     "hex_score": 38.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Mordekaiser",
+    "avg_damage": 42220.5,
+    "avg_damage_taken": 53025.0,
+    "avg_heal_shield": 11400.0
   },
   {
     "id": "83",
     "hero": "牧魂人",
     "full_name": "牧魂人",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "牧魂人",
+      "约里克",
+      "Yorick",
+      "yorick",
       "83"
     ],
     "win_rate": 0.454761,
-    "pick_rate": 0.000712,
+    "pick_rate": 0.007115,
     "games": 485033,
     "wins": 220574,
     "hex_score": 37.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Yorick",
+    "avg_damage": 30043.5,
+    "avg_damage_taken": 50955.0,
+    "avg_heal_shield": 12825.0
   },
   {
     "id": "84",
     "hero": "离群之刺",
     "full_name": "离群之刺",
     "roles": [
-      "法师",
-      "坦克"
+      "刺客"
     ],
     "search_terms": [
       "离群之刺",
+      "阿卡丽",
+      "Akali",
+      "akali",
       "84"
     ],
     "win_rate": 0.439657,
-    "pick_rate": 0.003416,
+    "pick_rate": 0.034157,
     "games": 2328352,
     "wins": 1023676,
     "hex_score": 34.6,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Akali",
+    "avg_damage": 34819.5,
+    "avg_damage_taken": 32895.0,
+    "avg_heal_shield": 4785.0
   },
   {
     "id": "85",
@@ -1549,56 +2096,79 @@
     ],
     "search_terms": [
       "狂暴之心",
+      "凯南",
+      "Kennen",
+      "kennen",
       "85"
     ],
     "win_rate": 0.448458,
-    "pick_rate": 0.002179,
+    "pick_rate": 0.021785,
     "games": 1485012,
     "wins": 665966,
     "hex_score": 36.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Kennen",
+    "avg_damage": 31791.0,
+    "avg_damage_taken": 24660.0,
+    "avg_heal_shield": 1500.0
   },
   {
     "id": "86",
     "hero": "德玛西亚之力",
     "full_name": "德玛西亚之力",
     "roles": [
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "德玛西亚之力",
+      "盖伦",
+      "Garen",
+      "garen",
       "86"
     ],
     "win_rate": 0.453804,
-    "pick_rate": 0.006458,
+    "pick_rate": 0.064584,
     "games": 4402498,
     "wins": 1997872,
     "hex_score": 37.5,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Garen",
+    "avg_damage": 33424.5,
+    "avg_damage_taken": 41175.0,
+    "avg_heal_shield": 3795.0
   },
   {
     "id": "89",
     "hero": "曙光女神",
     "full_name": "曙光女神",
     "roles": [
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "曙光女神",
+      "蕾欧娜",
+      "Leona",
+      "leona",
       "89"
     ],
     "win_rate": 0.507568,
-    "pick_rate": 0.004691,
+    "pick_rate": 0.046912,
     "games": 3197849,
     "wins": 1623125,
     "hex_score": 65.0,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Leona",
+    "avg_damage": 28507.5,
+    "avg_damage_taken": 64410.0,
+    "avg_heal_shield": 7890.0
   },
   {
     "id": "90",
@@ -1609,76 +2179,106 @@
     ],
     "search_terms": [
       "虚空先知",
+      "玛尔扎哈",
+      "Malzahar",
+      "malzahar",
       "90"
     ],
     "win_rate": 0.51279,
-    "pick_rate": 0.005628,
+    "pick_rate": 0.056277,
     "games": 3836228,
     "wins": 1967180,
     "hex_score": 69.4,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Malzahar",
+    "avg_damage": 30538.5,
+    "avg_damage_taken": 23805.0,
+    "avg_heal_shield": 1815.0
   },
   {
     "id": "91",
     "hero": "刀锋之影",
     "full_name": "刀锋之影",
     "roles": [
-      "坦克"
+      "刺客"
     ],
     "search_terms": [
       "刀锋之影",
+      "泰隆",
+      "Talon",
+      "talon",
       "91"
     ],
     "win_rate": 0.49111,
-    "pick_rate": 0.004999,
+    "pick_rate": 0.049987,
     "games": 3407479,
     "wins": 1673448,
     "hex_score": 53.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Talon",
+    "avg_damage": 43626.0,
+    "avg_damage_taken": 31695.0,
+    "avg_heal_shield": 2895.0
   },
   {
     "id": "92",
     "hero": "放逐之刃",
     "full_name": "放逐之刃",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "放逐之刃",
+      "锐雯",
+      "Riven",
+      "riven",
       "92"
     ],
     "win_rate": 0.482985,
-    "pick_rate": 0.003177,
+    "pick_rate": 0.031774,
     "games": 2165958,
     "wins": 1046125,
     "hex_score": 48.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Riven",
+    "avg_damage": 29913.0,
+    "avg_damage_taken": 33165.0,
+    "avg_heal_shield": 5175.0
   },
   {
     "id": "96",
     "hero": "深渊巨口",
     "full_name": "深渊巨口",
     "roles": [
+      "射手",
       "法师"
     ],
     "search_terms": [
       "深渊巨口",
+      "克格莫",
+      "KogMaw",
+      "kogmaw",
       "96"
     ],
     "win_rate": 0.482568,
-    "pick_rate": 0.004315,
+    "pick_rate": 0.043148,
     "games": 2941287,
     "wins": 1419372,
     "hex_score": 47.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "KogMaw",
+    "avg_damage": 41523.0,
+    "avg_damage_taken": 25065.0,
+    "avg_heal_shield": 2535.0
   },
   {
     "id": "98",
@@ -1689,220 +2289,302 @@
     ],
     "search_terms": [
       "暮光之眼",
+      "慎",
+      "Shen",
+      "shen",
       "98"
     ],
     "win_rate": 0.517395,
-    "pick_rate": 0.003944,
+    "pick_rate": 0.039441,
     "games": 2688536,
     "wins": 1391036,
     "hex_score": 72.2,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Shen",
+    "avg_damage": 34830.0,
+    "avg_damage_taken": 61170.0,
+    "avg_heal_shield": 8655.0
   },
   {
     "id": "99",
     "hero": "光辉女郎",
     "full_name": "光辉女郎",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "光辉女郎",
+      "拉克丝",
+      "Lux",
+      "lux",
       "99"
     ],
     "win_rate": 0.490556,
-    "pick_rate": 0.006326,
+    "pick_rate": 0.063257,
     "games": 4312009,
     "wins": 2115282,
     "hex_score": 53.2,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Lux",
+    "avg_damage": 27058.5,
+    "avg_damage_taken": 17325.0,
+    "avg_heal_shield": 1620.0
   },
   {
     "id": "101",
     "hero": "远古巫灵",
     "full_name": "远古巫灵",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "远古巫灵",
+      "泽拉斯",
+      "Xerath",
+      "xerath",
       "101"
     ],
     "win_rate": 0.496283,
-    "pick_rate": 0.006881,
+    "pick_rate": 0.068806,
     "games": 4690271,
     "wins": 2327702,
     "hex_score": 59.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Xerath",
+    "avg_damage": 33501.0,
+    "avg_damage_taken": 18060.0,
+    "avg_heal_shield": 1515.0
   },
   {
     "id": "102",
     "hero": "龙血武姬",
     "full_name": "龙血武姬",
     "roles": [
-      "法师",
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "龙血武姬",
+      "希瓦娜",
+      "Shyvana",
+      "shyvana",
       "102"
     ],
     "win_rate": 0.526079,
-    "pick_rate": 0.003792,
+    "pick_rate": 0.037915,
     "games": 2584562,
     "wins": 1359683,
     "hex_score": 76.3,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Shyvana",
+    "avg_damage": 41763.0,
+    "avg_damage_taken": 43485.0,
+    "avg_heal_shield": 7845.0
   },
   {
     "id": "103",
     "hero": "九尾妖狐",
     "full_name": "九尾妖狐",
     "roles": [
-      "法师"
+      "法师",
+      "刺客"
     ],
     "search_terms": [
       "九尾妖狐",
+      "阿狸",
+      "Ahri",
+      "ahri",
       "103"
     ],
     "win_rate": 0.520706,
-    "pick_rate": 0.006036,
+    "pick_rate": 0.060363,
     "games": 4114758,
     "wins": 2142580,
     "hex_score": 74.0,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Ahri",
+    "avg_damage": 35103.0,
+    "avg_damage_taken": 26010.0,
+    "avg_heal_shield": 6345.0
   },
   {
     "id": "104",
     "hero": "法外狂徒",
     "full_name": "法外狂徒",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "法外狂徒",
+      "格雷福斯",
+      "Graves",
+      "graves",
       "104"
     ],
     "win_rate": 0.513176,
-    "pick_rate": 0.011622,
+    "pick_rate": 0.116223,
     "games": 7922515,
     "wins": 4065642,
     "hex_score": 69.6,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Graves",
+    "avg_damage": 41265.0,
+    "avg_damage_taken": 29610.0,
+    "avg_heal_shield": 5205.0
   },
   {
     "id": "105",
     "hero": "潮汐海灵",
     "full_name": "潮汐海灵",
     "roles": [
-      "法师"
+      "刺客",
+      "战士"
     ],
     "search_terms": [
       "潮汐海灵",
+      "菲兹",
+      "Fizz",
+      "fizz",
       "105"
     ],
     "win_rate": 0.495391,
-    "pick_rate": 0.008504,
+    "pick_rate": 0.085035,
     "games": 5796573,
     "wins": 2871570,
     "hex_score": 58.4,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Fizz",
+    "avg_damage": 35518.5,
+    "avg_damage_taken": 31110.0,
+    "avg_heal_shield": 2280.0
   },
   {
     "id": "106",
     "hero": "不灭狂雷",
     "full_name": "不灭狂雷",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "不灭狂雷",
+      "沃利贝尔",
+      "Volibear",
+      "volibear",
       "106"
     ],
     "win_rate": 0.516073,
-    "pick_rate": 0.007169,
+    "pick_rate": 0.071686,
     "games": 4886591,
     "wins": 2521838,
     "hex_score": 71.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Volibear",
+    "avg_damage": 37080.0,
+    "avg_damage_taken": 58650.0,
+    "avg_heal_shield": 10125.0
   },
   {
     "id": "107",
     "hero": "傲之追猎者",
     "full_name": "傲之追猎者",
     "roles": [
-      "射手",
-      "坦克"
+      "刺客",
+      "战士"
     ],
     "search_terms": [
       "傲之追猎者",
+      "雷恩加尔",
+      "Rengar",
+      "rengar",
       "107"
     ],
     "win_rate": 0.500548,
-    "pick_rate": 0.005986,
+    "pick_rate": 0.059856,
     "games": 4080198,
     "wins": 2042336,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Rengar",
+    "avg_damage": 39082.5,
+    "avg_damage_taken": 34050.0,
+    "avg_heal_shield": 6060.0
   },
   {
     "id": "110",
     "hero": "惩戒之箭",
     "full_name": "惩戒之箭",
     "roles": [
-      "战士"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "惩戒之箭",
+      "韦鲁斯",
+      "Varus",
+      "varus",
       "110"
     ],
     "win_rate": 0.479473,
-    "pick_rate": 0.009449,
+    "pick_rate": 0.094486,
     "games": 6440782,
     "wins": 3088184,
     "hex_score": 46.1,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Varus",
+    "avg_damage": 37213.5,
+    "avg_damage_taken": 23115.0,
+    "avg_heal_shield": 2295.0
   },
   {
     "id": "111",
     "hero": "深海泰坦",
     "full_name": "深海泰坦",
     "roles": [
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "深海泰坦",
+      "诺提勒斯",
+      "Nautilus",
+      "nautilus",
       "111"
     ],
     "win_rate": 0.501583,
-    "pick_rate": 0.005502,
+    "pick_rate": 0.055025,
     "games": 3750849,
     "wins": 1881363,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Nautilus",
+    "avg_damage": 26928.0,
+    "avg_damage_taken": 57810.0,
+    "avg_heal_shield": 6825.0
   },
   {
     "id": "112",
@@ -1913,16 +2595,23 @@
     ],
     "search_terms": [
       "奥术先驱",
+      "维克托",
+      "Viktor",
+      "viktor",
       "112"
     ],
     "win_rate": 0.525792,
-    "pick_rate": 0.005391,
+    "pick_rate": 0.053906,
     "games": 3674611,
     "wins": 1932082,
     "hex_score": 76.2,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Viktor",
+    "avg_damage": 38839.5,
+    "avg_damage_taken": 22920.0,
+    "avg_heal_shield": 2520.0
   },
   {
     "id": "113",
@@ -1933,37 +2622,51 @@
     ],
     "search_terms": [
       "北地之怒",
+      "瑟庄妮",
+      "Sejuani",
+      "sejuani",
       "113"
     ],
     "win_rate": 0.48511,
-    "pick_rate": 0.002898,
+    "pick_rate": 0.02898,
     "games": 1975437,
     "wins": 958305,
     "hex_score": 49.2,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Sejuani",
+    "avg_damage": 35524.5,
+    "avg_damage_taken": 67935.0,
+    "avg_heal_shield": 8235.0
   },
   {
     "id": "114",
     "hero": "无双剑姬",
     "full_name": "无双剑姬",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "无双剑姬",
+      "菲奥娜",
+      "Fiora",
+      "fiora",
       "114"
     ],
     "win_rate": 0.55994,
-    "pick_rate": 0.007392,
+    "pick_rate": 0.073924,
     "games": 5039138,
     "wins": 2821615,
     "hex_score": 85.4,
     "hex_tier": "hang",
     "hex_label": "夯",
-    "hex_tier_color": "#c41e3a"
+    "hex_tier_color": "#c41e3a",
+    "ddragon_key": "Fiora",
+    "avg_damage": 38829.0,
+    "avg_damage_taken": 42945.0,
+    "avg_heal_shield": 15540.0
   },
   {
     "id": "115",
@@ -1974,140 +2677,189 @@
     ],
     "search_terms": [
       "爆破鬼才",
+      "吉格斯",
+      "Ziggs",
+      "ziggs",
       "115"
     ],
     "win_rate": 0.495625,
-    "pick_rate": 0.006278,
+    "pick_rate": 0.06278,
     "games": 4279527,
     "wins": 2121039,
     "hex_score": 58.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Ziggs",
+    "avg_damage": 34123.5,
+    "avg_damage_taken": 19965.0,
+    "avg_heal_shield": 1665.0
   },
   {
     "id": "117",
     "hero": "仙灵女巫",
     "full_name": "仙灵女巫",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "仙灵女巫",
+      "璐璐",
+      "Lulu",
+      "lulu",
       "117"
     ],
     "win_rate": 0.493937,
-    "pick_rate": 0.001615,
+    "pick_rate": 0.016153,
     "games": 1101101,
     "wins": 543874,
     "hex_score": 56.6,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Lulu",
+    "avg_damage": 10359.0,
+    "avg_damage_taken": 20220.0,
+    "avg_heal_shield": 5385.0
   },
   {
     "id": "119",
     "hero": "荣耀行刑官",
     "full_name": "荣耀行刑官",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "荣耀行刑官",
+      "德莱文",
+      "Draven",
+      "draven",
       "119"
     ],
     "win_rate": 0.514215,
-    "pick_rate": 0.009403,
+    "pick_rate": 0.094029,
     "games": 6409615,
     "wins": 3295917,
     "hex_score": 70.3,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Draven",
+    "avg_damage": 41290.5,
+    "avg_damage_taken": 27990.0,
+    "avg_heal_shield": 4350.0
   },
   {
     "id": "120",
     "hero": "战争之影",
     "full_name": "战争之影",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "战争之影",
+      "赫卡里姆",
+      "Hecarim",
+      "hecarim",
       "120"
     ],
     "win_rate": 0.480938,
-    "pick_rate": 0.008976,
+    "pick_rate": 0.089762,
     "games": 6118802,
     "wins": 2942765,
     "hex_score": 46.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Hecarim",
+    "avg_damage": 42456.0,
+    "avg_damage_taken": 49440.0,
+    "avg_heal_shield": 17175.0
   },
   {
     "id": "121",
     "hero": "虚空掠夺者",
     "full_name": "虚空掠夺者",
     "roles": [
-      "战士"
+      "刺客"
     ],
     "search_terms": [
       "虚空掠夺者",
+      "卡兹克",
+      "Khazix",
+      "khazix",
       "121"
     ],
     "win_rate": 0.487302,
-    "pick_rate": 0.00616,
+    "pick_rate": 0.061597,
     "games": 4198878,
     "wins": 2046121,
     "hex_score": 50.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Khazix",
+    "avg_damage": 37149.0,
+    "avg_damage_taken": 29280.0,
+    "avg_heal_shield": 5205.0
   },
   {
     "id": "122",
     "hero": "诺克萨斯之手",
     "full_name": "诺克萨斯之手",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "诺克萨斯之手",
+      "德莱厄斯",
+      "Darius",
+      "darius",
       "122"
     ],
     "win_rate": 0.499306,
-    "pick_rate": 0.007382,
+    "pick_rate": 0.073822,
     "games": 5032190,
     "wins": 2512602,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Darius",
+    "avg_damage": 35628.0,
+    "avg_damage_taken": 54390.0,
+    "avg_heal_shield": 13230.0
   },
   {
     "id": "126",
     "hero": "未来守护者",
     "full_name": "未来守护者",
     "roles": [
+      "战士",
       "射手"
     ],
     "search_terms": [
       "未来守护者",
+      "杰斯",
+      "Jayce",
+      "jayce",
       "126"
     ],
     "win_rate": 0.481863,
-    "pick_rate": 0.009672,
+    "pick_rate": 0.096717,
     "games": 6592865,
     "wins": 3176860,
     "hex_score": 47.4,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Jayce",
+    "avg_damage": 39337.5,
+    "avg_damage_taken": 24255.0,
+    "avg_heal_shield": 2025.0
   },
   {
     "id": "127",
@@ -2118,57 +2870,79 @@
     ],
     "search_terms": [
       "冰霜女巫",
+      "丽桑卓",
+      "Lissandra",
+      "lissandra",
       "127"
     ],
     "win_rate": 0.481255,
-    "pick_rate": 0.002927,
+    "pick_rate": 0.029273,
     "games": 1995465,
     "wins": 960328,
     "hex_score": 47.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Lissandra",
+    "avg_damage": 31332.0,
+    "avg_damage_taken": 30015.0,
+    "avg_heal_shield": 3720.0
   },
   {
     "id": "131",
     "hero": "皎月女神",
     "full_name": "皎月女神",
     "roles": [
-      "法师",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "皎月女神",
+      "黛安娜",
+      "Diana",
+      "diana",
       "131"
     ],
     "win_rate": 0.468025,
-    "pick_rate": 0.003308,
+    "pick_rate": 0.033079,
     "games": 2254910,
     "wins": 1055354,
     "hex_score": 41.6,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Diana",
+    "avg_damage": 36781.5,
+    "avg_damage_taken": 40590.0,
+    "avg_heal_shield": 4560.0
   },
   {
     "id": "133",
     "hero": "德玛西亚之翼",
     "full_name": "德玛西亚之翼",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "德玛西亚之翼",
+      "奎因",
+      "Quinn",
+      "quinn",
       "133"
     ],
     "win_rate": 0.468114,
-    "pick_rate": 0.001998,
+    "pick_rate": 0.019977,
     "games": 1361755,
     "wins": 637457,
     "hex_score": 41.6,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Quinn",
+    "avg_damage": 37048.5,
+    "avg_damage_taken": 25410.0,
+    "avg_heal_shield": 3150.0
   },
   {
     "id": "134",
@@ -2179,16 +2953,23 @@
     ],
     "search_terms": [
       "暗黑元首",
+      "辛德拉",
+      "Syndra",
+      "syndra",
       "134"
     ],
     "win_rate": 0.508045,
-    "pick_rate": 0.005397,
+    "pick_rate": 0.053971,
     "games": 3679047,
     "wins": 1869122,
     "hex_score": 65.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Syndra",
+    "avg_damage": 34395.0,
+    "avg_damage_taken": 21555.0,
+    "avg_heal_shield": 2010.0
   },
   {
     "id": "136",
@@ -2199,37 +2980,51 @@
     ],
     "search_terms": [
       "铸星龙王",
+      "奥瑞利安·索尔",
+      "AurelionSol",
+      "aurelionsol",
       "136"
     ],
     "win_rate": 0.512517,
-    "pick_rate": 0.010299,
+    "pick_rate": 0.102991,
     "games": 7020540,
     "wins": 3598145,
     "hex_score": 69.2,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "AurelionSol",
+    "avg_damage": 38905.5,
+    "avg_damage_taken": 29580.0,
+    "avg_heal_shield": 3675.0
   },
   {
     "id": "141",
     "hero": "影流之镰",
     "full_name": "影流之镰",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "影流之镰",
+      "凯隐",
+      "Kayn",
+      "kayn",
       "141"
     ],
     "win_rate": 0.523538,
-    "pick_rate": 0.007594,
+    "pick_rate": 0.075943,
     "games": 5176756,
     "wins": 2710227,
     "hex_score": 75.2,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Kayn",
+    "avg_damage": 44862.0,
+    "avg_damage_taken": 38595.0,
+    "avg_heal_shield": 11625.0
   },
   {
     "id": "142",
@@ -2240,299 +3035,413 @@
     ],
     "search_terms": [
       "暮光星灵",
+      "佐伊",
+      "Zoe",
+      "zoe",
       "142"
     ],
     "win_rate": 0.474642,
-    "pick_rate": 0.002675,
+    "pick_rate": 0.026748,
     "games": 1823303,
     "wins": 865417,
     "hex_score": 44.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Zoe",
+    "avg_damage": 33415.5,
+    "avg_damage_taken": 20790.0,
+    "avg_heal_shield": 1875.0
   },
   {
     "id": "143",
     "hero": "荆棘之兴",
     "full_name": "荆棘之兴",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "荆棘之兴",
+      "婕拉",
+      "Zyra",
+      "zyra",
       "143"
     ],
     "win_rate": 0.499155,
-    "pick_rate": 0.004829,
+    "pick_rate": 0.048286,
     "games": 3291466,
     "wins": 1642951,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Zyra",
+    "avg_damage": 32218.5,
+    "avg_damage_taken": 21945.0,
+    "avg_heal_shield": 1995.0
   },
   {
     "id": "145",
     "hero": "虚空之女",
     "full_name": "虚空之女",
     "roles": [
-      "射手"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "虚空之女",
+      "卡莎",
+      "Kaisa",
+      "kaisa",
       "145"
     ],
     "win_rate": 0.488582,
-    "pick_rate": 0.013536,
+    "pick_rate": 0.135355,
     "games": 9226712,
     "wins": 4508008,
     "hex_score": 51.6,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Kaisa",
+    "avg_damage": 37416.0,
+    "avg_damage_taken": 21570.0,
+    "avg_heal_shield": 2295.0
   },
   {
     "id": "147",
     "hero": "星籁歌姬",
     "full_name": "星籁歌姬",
     "roles": [
+      "辅助",
       "法师"
     ],
     "search_terms": [
       "星籁歌姬",
+      "萨勒芬妮",
+      "Seraphine",
+      "seraphine",
       "147"
     ],
     "win_rate": 0.516259,
-    "pick_rate": 0.007331,
+    "pick_rate": 0.07331,
     "games": 4997298,
     "wins": 2579900,
     "hex_score": 71.6,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Seraphine",
+    "avg_damage": 30412.5,
+    "avg_damage_taken": 21255.0,
+    "avg_heal_shield": 3615.0
   },
   {
     "id": "150",
     "hero": "迷失之牙",
     "full_name": "迷失之牙",
     "roles": [
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "迷失之牙",
+      "纳尔",
+      "Gnar",
+      "gnar",
       "150"
     ],
     "win_rate": 0.46302,
-    "pick_rate": 0.003764,
+    "pick_rate": 0.037642,
     "games": 2565902,
     "wins": 1188065,
     "hex_score": 40.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Gnar",
+    "avg_damage": 37045.5,
+    "avg_damage_taken": 48165.0,
+    "avg_heal_shield": 5145.0
   },
   {
     "id": "154",
     "hero": "生化魔人",
     "full_name": "生化魔人",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "战士"
     ],
     "search_terms": [
       "生化魔人",
+      "扎克",
+      "Zac",
+      "zac",
       "154"
     ],
     "win_rate": 0.459525,
-    "pick_rate": 0.001706,
+    "pick_rate": 0.017061,
     "games": 1162988,
     "wins": 534422,
     "hex_score": 39.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Zac",
+    "avg_damage": 33369.0,
+    "avg_damage_taken": 69090.0,
+    "avg_heal_shield": 35655.0
   },
   {
     "id": "157",
     "hero": "疾风剑豪",
     "full_name": "疾风剑豪",
     "roles": [
-      "战士"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "疾风剑豪",
+      "亚索",
+      "Yasuo",
+      "yasuo",
       "157"
     ],
     "win_rate": 0.587199,
-    "pick_rate": 0.011642,
+    "pick_rate": 0.116425,
     "games": 7936290,
     "wins": 4660180,
     "hex_score": 89.7,
     "hex_tier": "hang",
     "hex_label": "夯",
-    "hex_tier_color": "#c41e3a"
+    "hex_tier_color": "#c41e3a",
+    "ddragon_key": "Yasuo",
+    "avg_damage": 37317.0,
+    "avg_damage_taken": 30525.0,
+    "avg_heal_shield": 4710.0
   },
   {
     "id": "161",
     "hero": "虚空之眼",
     "full_name": "虚空之眼",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "虚空之眼",
+      "维克兹",
+      "Velkoz",
+      "velkoz",
       "161"
     ],
     "win_rate": 0.50559,
-    "pick_rate": 0.005033,
+    "pick_rate": 0.050333,
     "games": 3431004,
     "wins": 1734683,
     "hex_score": 62.8,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Velkoz",
+    "avg_damage": 37192.5,
+    "avg_damage_taken": 20820.0,
+    "avg_heal_shield": 1845.0
   },
   {
     "id": "163",
     "hero": "岩雀",
     "full_name": "岩雀",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "岩雀",
+      "塔莉垭",
+      "Taliyah",
+      "taliyah",
       "163"
     ],
     "win_rate": 0.493891,
-    "pick_rate": 0.003206,
+    "pick_rate": 0.032059,
     "games": 2185382,
     "wins": 1079340,
     "hex_score": 56.6,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Taliyah",
+    "avg_damage": 35272.5,
+    "avg_damage_taken": 24120.0,
+    "avg_heal_shield": 2070.0
   },
   {
     "id": "164",
     "hero": "青钢影",
     "full_name": "青钢影",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "青钢影",
+      "卡蜜尔",
+      "Camille",
+      "camille",
       "164"
     ],
     "win_rate": 0.480163,
-    "pick_rate": 0.002694,
+    "pick_rate": 0.026941,
     "games": 1836447,
     "wins": 881793,
     "hex_score": 46.5,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Camille",
+    "avg_damage": 34426.5,
+    "avg_damage_taken": 41295.0,
+    "avg_heal_shield": 8505.0
   },
   {
     "id": "166",
     "hero": "影哨",
     "full_name": "影哨",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "影哨",
+      "阿克尚",
+      "Akshan",
+      "akshan",
       "166"
     ],
     "win_rate": 0.447834,
-    "pick_rate": 0.003177,
+    "pick_rate": 0.031774,
     "games": 2165907,
     "wins": 969966,
     "hex_score": 36.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Akshan",
+    "avg_damage": 34155.0,
+    "avg_damage_taken": 24645.0,
+    "avg_heal_shield": 2880.0
   },
   {
     "id": "200",
     "hero": "虚空女皇",
     "full_name": "虚空女皇",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士"
     ],
     "search_terms": [
       "虚空女皇",
+      "卑尔维斯",
+      "Belveth",
+      "belveth",
       "200"
     ],
     "win_rate": 0.55488,
-    "pick_rate": 0.004796,
+    "pick_rate": 0.047956,
     "games": 3269034,
     "wins": 1813920,
     "hex_score": 84.4,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Belveth",
+    "avg_damage": 39582.0,
+    "avg_damage_taken": 41790.0,
+    "avg_heal_shield": 11850.0
   },
   {
     "id": "201",
     "hero": "弗雷尔卓德之心",
     "full_name": "弗雷尔卓德之心",
     "roles": [
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "弗雷尔卓德之心",
+      "布隆",
+      "Braum",
+      "braum",
       "201"
     ],
     "win_rate": 0.4775,
-    "pick_rate": 0.002086,
+    "pick_rate": 0.020865,
     "games": 1422292,
     "wins": 679145,
     "hex_score": 45.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Braum",
+    "avg_damage": 20695.5,
+    "avg_damage_taken": 57825.0,
+    "avg_heal_shield": 6345.0
   },
   {
     "id": "202",
     "hero": "戏命师",
     "full_name": "戏命师",
     "roles": [
-      "射手"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "戏命师",
+      "烬",
+      "Jhin",
+      "jhin",
       "202"
     ],
     "win_rate": 0.49097,
-    "pick_rate": 0.012171,
+    "pick_rate": 0.121705,
     "games": 8296239,
     "wins": 4073208,
     "hex_score": 53.6,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Jhin",
+    "avg_damage": 36177.0,
+    "avg_damage_taken": 22410.0,
+    "avg_heal_shield": 2385.0
   },
   {
     "id": "203",
     "hero": "永猎双子",
     "full_name": "永猎双子",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "永猎双子",
+      "千珏",
+      "Kindred",
+      "kindred",
       "203"
     ],
     "win_rate": 0.465545,
-    "pick_rate": 0.003606,
+    "pick_rate": 0.036056,
     "games": 2457794,
     "wins": 1144214,
     "hex_score": 40.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Kindred",
+    "avg_damage": 37659.0,
+    "avg_damage_taken": 27585.0,
+    "avg_heal_shield": 9105.0
   },
   {
     "id": "221",
@@ -2543,16 +3452,23 @@
     ],
     "search_terms": [
       "祖安花火",
+      "泽丽",
+      "Zeri",
+      "zeri",
       "221"
     ],
     "win_rate": 0.466796,
-    "pick_rate": 0.001883,
+    "pick_rate": 0.018833,
     "games": 1283754,
     "wins": 599251,
     "hex_score": 41.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Zeri",
+    "avg_damage": 38346.0,
+    "avg_damage_taken": 26145.0,
+    "avg_heal_shield": 3105.0
   },
   {
     "id": "222",
@@ -2563,304 +3479,411 @@
     ],
     "search_terms": [
       "暴走萝莉",
+      "金克丝",
+      "Jinx",
+      "jinx",
       "222"
     ],
     "win_rate": 0.474369,
-    "pick_rate": 0.008781,
+    "pick_rate": 0.087807,
     "games": 5985492,
     "wins": 2839331,
     "hex_score": 43.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Jinx",
+    "avg_damage": 35296.5,
+    "avg_damage_taken": 24345.0,
+    "avg_heal_shield": 2730.0
   },
   {
     "id": "223",
     "hero": "河流之王",
     "full_name": "河流之王",
     "roles": [
-      "法师",
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "河流之王",
+      "塔姆",
+      "TahmKench",
+      "tahmkench",
       "223"
     ],
     "win_rate": 0.553346,
-    "pick_rate": 0.013289,
+    "pick_rate": 0.132886,
     "games": 9058421,
     "wins": 5012437,
     "hex_score": 84.1,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "TahmKench",
+    "avg_damage": 37678.5,
+    "avg_damage_taken": 69615.0,
+    "avg_heal_shield": 23370.0
   },
   {
     "id": "233",
     "hero": "狂厄蔷薇",
     "full_name": "狂厄蔷薇",
     "roles": [
-      "射手",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "狂厄蔷薇",
+      "贝蕾亚",
+      "Briar",
+      "briar",
       "233"
     ],
     "win_rate": 0.492368,
-    "pick_rate": 0.002396,
+    "pick_rate": 0.023956,
     "games": 1633026,
     "wins": 804050,
     "hex_score": 54.9,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Briar",
+    "avg_damage": 42607.5,
+    "avg_damage_taken": 42450.0,
+    "avg_heal_shield": 20355.0
   },
   {
     "id": "234",
     "hero": "破败之王",
     "full_name": "破败之王",
     "roles": [
-      "射手",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "破败之王",
+      "佛耶戈",
+      "Viego",
+      "viego",
       "234"
     ],
     "win_rate": 0.527585,
-    "pick_rate": 0.005212,
+    "pick_rate": 0.052118,
     "games": 3552690,
     "wins": 1874347,
     "hex_score": 76.9,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Viego",
+    "avg_damage": 41869.5,
+    "avg_damage_taken": 35895.0,
+    "avg_heal_shield": 9645.0
   },
   {
     "id": "235",
     "hero": "涤魂圣枪",
     "full_name": "涤魂圣枪",
     "roles": [
-      "射手",
-      "辅助"
+      "辅助",
+      "射手"
     ],
     "search_terms": [
       "涤魂圣枪",
+      "赛娜",
+      "Senna",
+      "senna",
       "235"
     ],
     "win_rate": 0.47261,
-    "pick_rate": 0.008215,
+    "pick_rate": 0.082154,
     "games": 5600160,
     "wins": 2646690,
     "hex_score": 43.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Senna",
+    "avg_damage": 31447.5,
+    "avg_damage_taken": 24090.0,
+    "avg_heal_shield": 10545.0
   },
   {
     "id": "236",
     "hero": "圣枪游侠",
     "full_name": "圣枪游侠",
     "roles": [
-      "射手"
+      "射手",
+      "刺客"
     ],
     "search_terms": [
       "圣枪游侠",
+      "卢锡安",
+      "Lucian",
+      "lucian",
       "236"
     ],
     "win_rate": 0.52432,
-    "pick_rate": 0.013904,
+    "pick_rate": 0.13904,
     "games": 9477901,
     "wins": 4969456,
     "hex_score": 75.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Lucian",
+    "avg_damage": 40912.5,
+    "avg_damage_taken": 25815.0,
+    "avg_heal_shield": 3240.0
   },
   {
     "id": "238",
     "hero": "影流之主",
     "full_name": "影流之主",
     "roles": [
-      "战士"
+      "刺客"
     ],
     "search_terms": [
       "影流之主",
+      "劫",
+      "Zed",
+      "zed",
       "238"
     ],
     "win_rate": 0.492581,
-    "pick_rate": 0.008555,
+    "pick_rate": 0.085549,
     "games": 5831599,
     "wins": 2872533,
     "hex_score": 55.2,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Zed",
+    "avg_damage": 40954.5,
+    "avg_damage_taken": 27915.0,
+    "avg_heal_shield": 2715.0
   },
   {
     "id": "240",
     "hero": "暴怒骑士",
     "full_name": "暴怒骑士",
     "roles": [
-      "坦克"
+      "战士"
     ],
     "search_terms": [
       "暴怒骑士",
+      "克烈",
+      "Kled",
+      "kled",
       "240"
     ],
     "win_rate": 0.50143,
-    "pick_rate": 0.000898,
+    "pick_rate": 0.008979,
     "games": 612075,
     "wins": 306913,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Kled",
+    "avg_damage": 37816.5,
+    "avg_damage_taken": 60855.0,
+    "avg_heal_shield": 6240.0
   },
   {
     "id": "245",
     "hero": "时间刺客",
     "full_name": "时间刺客",
     "roles": [
-      "法师",
-      "坦克"
+      "刺客",
+      "法师"
     ],
     "search_terms": [
       "时间刺客",
+      "艾克",
+      "Ekko",
+      "ekko",
       "245"
     ],
     "win_rate": 0.539045,
-    "pick_rate": 0.00889,
+    "pick_rate": 0.088902,
     "games": 6060177,
     "wins": 3266711,
     "hex_score": 80.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Ekko",
+    "avg_damage": 39619.5,
+    "avg_damage_taken": 35505.0,
+    "avg_heal_shield": 9165.0
   },
   {
     "id": "246",
     "hero": "元素女皇",
     "full_name": "元素女皇",
     "roles": [
-      "战士"
+      "刺客"
     ],
     "search_terms": [
       "元素女皇",
+      "奇亚娜",
+      "Qiyana",
+      "qiyana",
       "246"
     ],
     "win_rate": 0.473442,
-    "pick_rate": 0.003225,
+    "pick_rate": 0.032248,
     "games": 2198245,
     "wins": 1040742,
     "hex_score": 43.5,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Qiyana",
+    "avg_damage": 37849.5,
+    "avg_damage_taken": 28995.0,
+    "avg_heal_shield": 2145.0
   },
   {
     "id": "254",
     "hero": "皮城执法官",
     "full_name": "皮城执法官",
     "roles": [
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "皮城执法官",
+      "蔚",
+      "Vi",
+      "vi",
       "254"
     ],
     "win_rate": 0.471344,
-    "pick_rate": 0.003626,
+    "pick_rate": 0.036256,
     "games": 2471438,
     "wins": 1164897,
     "hex_score": 42.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Vi",
+    "avg_damage": 34665.0,
+    "avg_damage_taken": 35490.0,
+    "avg_heal_shield": 3945.0
   },
   {
     "id": "266",
     "hero": "暗裔剑魔",
     "full_name": "暗裔剑魔",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士"
     ],
     "search_terms": [
       "暗裔剑魔",
+      "亚托克斯",
+      "Aatrox",
+      "aatrox",
       "266"
     ],
     "win_rate": 0.474026,
-    "pick_rate": 0.006431,
+    "pick_rate": 0.06431,
     "games": 4383789,
     "wins": 2078029,
     "hex_score": 43.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Aatrox",
+    "avg_damage": 38274.0,
+    "avg_damage_taken": 49995.0,
+    "avg_heal_shield": 20235.0
   },
   {
     "id": "267",
     "hero": "唤潮鲛姬",
     "full_name": "唤潮鲛姬",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "唤潮鲛姬",
+      "娜美",
+      "Nami",
+      "nami",
       "267"
     ],
     "win_rate": 0.503048,
-    "pick_rate": 0.001826,
+    "pick_rate": 0.018262,
     "games": 1244838,
     "wins": 626213,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Nami",
+    "avg_damage": 15552.0,
+    "avg_damage_taken": 21450.0,
+    "avg_heal_shield": 15735.0
   },
   {
     "id": "268",
     "hero": "沙漠皇帝",
     "full_name": "沙漠皇帝",
     "roles": [
-      "法师"
+      "法师",
+      "射手"
     ],
     "search_terms": [
       "沙漠皇帝",
+      "阿兹尔",
+      "Azir",
+      "azir",
       "268"
     ],
     "win_rate": 0.475656,
-    "pick_rate": 0.002853,
+    "pick_rate": 0.02853,
     "games": 1944775,
     "wins": 925043,
     "hex_score": 44.4,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Azir",
+    "avg_damage": 36901.5,
+    "avg_damage_taken": 26325.0,
+    "avg_heal_shield": 2040.0
   },
   {
     "id": "350",
     "hero": "魔法猫咪",
     "full_name": "魔法猫咪",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "魔法猫咪",
+      "悠米",
+      "Yuumi",
+      "yuumi",
       "350"
     ],
     "win_rate": 0.530788,
-    "pick_rate": 0.003194,
+    "pick_rate": 0.03194,
     "games": 2177269,
     "wins": 1155668,
     "hex_score": 78.0,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Yuumi",
+    "avg_damage": 11247.0,
+    "avg_damage_taken": 12180.0,
+    "avg_heal_shield": 10845.0
   },
   {
     "id": "360",
@@ -2868,167 +3891,221 @@
     "full_name": "沙漠玫瑰",
     "roles": [
       "射手",
-      "坦克"
+      "刺客"
     ],
     "search_terms": [
       "沙漠玫瑰",
+      "莎弥拉",
+      "Samira",
+      "samira",
       "360"
     ],
     "win_rate": 0.479709,
-    "pick_rate": 0.004556,
+    "pick_rate": 0.045563,
     "games": 3105893,
     "wins": 1489926,
     "hex_score": 46.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Samira",
+    "avg_damage": 40456.5,
+    "avg_damage_taken": 31740.0,
+    "avg_heal_shield": 5025.0
   },
   {
     "id": "412",
     "hero": "魂锁典狱长",
     "full_name": "魂锁典狱长",
     "roles": [
-      "法师",
+      "辅助",
       "坦克"
     ],
     "search_terms": [
       "魂锁典狱长",
+      "锤石",
+      "Thresh",
+      "thresh",
       "412"
     ],
     "win_rate": 0.516073,
-    "pick_rate": 0.007525,
+    "pick_rate": 0.075251,
     "games": 5129604,
     "wins": 2647251,
     "hex_score": 71.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Thresh",
+    "avg_damage": 24033.0,
+    "avg_damage_taken": 55170.0,
+    "avg_heal_shield": 5595.0
   },
   {
     "id": "420",
     "hero": "海兽祭司",
     "full_name": "海兽祭司",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "海兽祭司",
+      "俄洛伊",
+      "Illaoi",
+      "illaoi",
       "420"
     ],
     "win_rate": 0.473839,
-    "pick_rate": 0.003245,
+    "pick_rate": 0.032449,
     "games": 2211961,
     "wins": 1048114,
     "hex_score": 43.7,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Illaoi",
+    "avg_damage": 39802.5,
+    "avg_damage_taken": 67455.0,
+    "avg_heal_shield": 17010.0
   },
   {
     "id": "421",
     "hero": "虚空遁地兽",
     "full_name": "虚空遁地兽",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "坦克"
     ],
     "search_terms": [
       "虚空遁地兽",
+      "雷克塞",
+      "RekSai",
+      "reksai",
       "421"
     ],
     "win_rate": 0.48988,
-    "pick_rate": 0.000878,
+    "pick_rate": 0.008779,
     "games": 598426,
     "wins": 293157,
     "hex_score": 52.7,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "RekSai",
+    "avg_damage": 30747.0,
+    "avg_damage_taken": 59115.0,
+    "avg_heal_shield": 20985.0
   },
   {
     "id": "427",
     "hero": "翠神",
     "full_name": "翠神",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "翠神",
+      "艾翁",
+      "Ivern",
+      "ivern",
       "427"
     ],
     "win_rate": 0.528553,
-    "pick_rate": 0.000785,
+    "pick_rate": 0.00785,
     "games": 535101,
     "wins": 282829,
     "hex_score": 77.2,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Ivern",
+    "avg_damage": 12738.0,
+    "avg_damage_taken": 20430.0,
+    "avg_heal_shield": 5295.0
   },
   {
     "id": "429",
     "hero": "复仇之矛",
     "full_name": "复仇之矛",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "复仇之矛",
+      "卡莉丝塔",
+      "Kalista",
+      "kalista",
       "429"
     ],
     "win_rate": 0.488277,
-    "pick_rate": 0.002316,
+    "pick_rate": 0.023157,
     "games": 1578549,
     "wins": 770769,
     "hex_score": 51.4,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Kalista",
+    "avg_damage": 38328.0,
+    "avg_damage_taken": 27105.0,
+    "avg_heal_shield": 4320.0
   },
   {
     "id": "432",
     "hero": "星界游神",
     "full_name": "星界游神",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "星界游神",
+      "巴德",
+      "Bard",
+      "bard",
       "432"
     ],
     "win_rate": 0.477792,
-    "pick_rate": 0.001057,
+    "pick_rate": 0.010569,
     "games": 720470,
     "wins": 344235,
     "hex_score": 45.3,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Bard",
+    "avg_damage": 21531.0,
+    "avg_damage_taken": 27720.0,
+    "avg_heal_shield": 11430.0
   },
   {
     "id": "497",
     "hero": "幻翎",
     "full_name": "幻翎",
     "roles": [
-      "坦克",
       "辅助"
     ],
     "search_terms": [
       "幻翎",
+      "洛",
+      "Rakan",
+      "rakan",
       "497"
     ],
     "win_rate": 0.48205,
-    "pick_rate": 0.001022,
+    "pick_rate": 0.010216,
     "games": 696378,
     "wins": 335689,
     "hex_score": 47.5,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Rakan",
+    "avg_damage": 18790.5,
+    "avg_damage_taken": 52110.0,
+    "avg_heal_shield": 10500.0
   },
   {
     "id": "498",
@@ -3039,16 +4116,23 @@
     ],
     "search_terms": [
       "逆羽",
+      "霞",
+      "Xayah",
+      "xayah",
       "498"
     ],
     "win_rate": 0.485194,
-    "pick_rate": 0.004171,
+    "pick_rate": 0.041708,
     "games": 2843080,
     "wins": 1379445,
     "hex_score": 49.3,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Xayah",
+    "avg_damage": 38845.5,
+    "avg_damage_taken": 25605.0,
+    "avg_heal_shield": 3270.0
   },
   {
     "id": "516",
@@ -3059,16 +4143,23 @@
     ],
     "search_terms": [
       "山隐之焰",
+      "奥恩",
+      "Ornn",
+      "ornn",
       "516"
     ],
     "win_rate": 0.477532,
-    "pick_rate": 0.003907,
+    "pick_rate": 0.039067,
     "games": 2663080,
     "wins": 1271705,
     "hex_score": 45.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Ornn",
+    "avg_damage": 32986.5,
+    "avg_damage_taken": 71265.0,
+    "avg_heal_shield": 8115.0
   },
   {
     "id": "517",
@@ -3076,101 +4167,138 @@
     "full_name": "解脱者",
     "roles": [
       "法师",
-      "坦克"
+      "刺客"
     ],
     "search_terms": [
       "解脱者",
+      "塞拉斯",
+      "Sylas",
+      "sylas",
       "517"
     ],
     "win_rate": 0.490284,
-    "pick_rate": 0.008786,
+    "pick_rate": 0.087861,
     "games": 5989194,
     "wins": 2936405,
     "hex_score": 53.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Sylas",
+    "avg_damage": 37021.5,
+    "avg_damage_taken": 47955.0,
+    "avg_heal_shield": 13245.0
   },
   {
     "id": "518",
     "hero": "万花通灵",
     "full_name": "万花通灵",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "万花通灵",
+      "妮蔻",
+      "Neeko",
+      "neeko",
       "518"
     ],
     "win_rate": 0.458842,
-    "pick_rate": 0.002501,
+    "pick_rate": 0.025007,
     "games": 1704643,
     "wins": 782161,
     "hex_score": 38.8,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Neeko",
+    "avg_damage": 29655.0,
+    "avg_damage_taken": 22470.0,
+    "avg_heal_shield": 1485.0
   },
   {
     "id": "523",
     "hero": "残月之肃",
     "full_name": "残月之肃",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "残月之肃",
+      "厄斐琉斯",
+      "Aphelios",
+      "aphelios",
       "523"
     ],
     "win_rate": 0.492859,
-    "pick_rate": 0.003768,
+    "pick_rate": 0.037681,
     "games": 2568581,
     "wins": 1265947,
     "hex_score": 55.4,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Aphelios",
+    "avg_damage": 39648.0,
+    "avg_damage_taken": 26250.0,
+    "avg_heal_shield": 4755.0
   },
   {
     "id": "526",
     "hero": "镕铁少女",
     "full_name": "镕铁少女",
     "roles": [
-      "坦克"
+      "坦克",
+      "辅助"
     ],
     "search_terms": [
       "镕铁少女",
+      "芮尔",
+      "Rell",
+      "rell",
       "526"
     ],
     "win_rate": 0.542825,
-    "pick_rate": 0.003285,
+    "pick_rate": 0.032846,
     "games": 2238970,
     "wins": 1215369,
     "hex_score": 81.6,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Rell",
+    "avg_damage": 30097.5,
+    "avg_damage_taken": 64260.0,
+    "avg_heal_shield": 8445.0
   },
   {
     "id": "555",
     "hero": "血港鬼影",
     "full_name": "血港鬼影",
     "roles": [
-      "战士"
+      "辅助",
+      "刺客"
     ],
     "search_terms": [
       "血港鬼影",
+      "派克",
+      "Pyke",
+      "pyke",
       "555"
     ],
     "win_rate": 0.477061,
-    "pick_rate": 0.005411,
+    "pick_rate": 0.054113,
     "games": 3688712,
     "wins": 1759739,
     "hex_score": 45.0,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Pyke",
+    "avg_damage": 24096.0,
+    "avg_damage_taken": 29355.0,
+    "avg_heal_shield": 8550.0
   },
   {
     "id": "711",
@@ -3181,364 +4309,495 @@
     ],
     "search_terms": [
       "愁云使者",
+      "薇古丝",
+      "Vex",
+      "vex",
       "711"
     ],
     "win_rate": 0.495765,
-    "pick_rate": 0.002083,
+    "pick_rate": 0.020834,
     "games": 1420183,
     "wins": 704077,
     "hex_score": 58.9,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Vex",
+    "avg_damage": 36085.5,
+    "avg_damage_taken": 22335.0,
+    "avg_heal_shield": 1800.0
   },
   {
     "id": "777",
     "hero": "封魔剑魂",
     "full_name": "封魔剑魂",
     "roles": [
-      "战士"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "封魔剑魂",
+      "永恩",
+      "Yone",
+      "yone",
       "777"
     ],
     "win_rate": 0.533293,
-    "pick_rate": 0.009659,
+    "pick_rate": 0.096592,
     "games": 6584345,
     "wins": 3511388,
     "hex_score": 78.9,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Yone",
+    "avg_damage": 44257.5,
+    "avg_damage_taken": 30525.0,
+    "avg_heal_shield": 5415.0
   },
   {
     "id": "799",
     "hero": "铁血狼母",
     "full_name": "铁血狼母",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "铁血狼母",
+      "安蓓萨",
+      "Ambessa",
+      "ambessa",
       "799"
     ],
     "win_rate": 0.535914,
-    "pick_rate": 0.004515,
+    "pick_rate": 0.045152,
     "games": 3077879,
     "wins": 1649479,
     "hex_score": 79.7,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Ambessa",
+    "avg_damage": 43390.5,
+    "avg_damage_taken": 37305.0,
+    "avg_heal_shield": 9435.0
   },
   {
     "id": "800",
     "hero": "流光镜影",
     "full_name": "流光镜影",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "流光镜影",
+      "梅尔",
+      "Mel",
+      "mel",
       "800"
     ],
     "win_rate": 0.495027,
-    "pick_rate": 0.006412,
+    "pick_rate": 0.064118,
     "games": 4370705,
     "wins": 2163616,
     "hex_score": 57.9,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Mel",
+    "avg_damage": 35692.5,
+    "avg_damage_taken": 22065.0,
+    "avg_heal_shield": 2190.0
   },
   {
     "id": "804",
     "hero": "不破之誓",
     "full_name": "不破之誓",
     "roles": [
-      "射手",
-      "战士"
+      "射手"
     ],
     "search_terms": [
       "不破之誓",
+      "芸阿娜",
+      "Yunara",
+      "yunara",
       "804"
     ],
     "win_rate": 0.496057,
-    "pick_rate": 0.005305,
+    "pick_rate": 0.053048,
     "games": 3616109,
     "wins": 1793795,
     "hex_score": 59.3,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Yunara",
+    "avg_damage": 41328.0,
+    "avg_damage_taken": 26790.0,
+    "avg_heal_shield": 3630.0
   },
   {
     "id": "805",
     "hero": "灰烬驱魔人",
     "full_name": "灰烬驱魔人",
     "roles": [
-      "坦克"
+      "刺客",
+      "法师"
     ],
     "search_terms": [
       "灰烬驱魔人",
       "洛克",
-      "805",
-      "Locke"
+      "Locke",
+      "locke",
+      "805"
     ],
     "win_rate": 0.459783,
-    "pick_rate": 0.004064,
+    "pick_rate": 0.040638,
     "games": 2770130,
     "wins": 1273660,
     "hex_score": 39.1,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Locke",
+    "avg_damage": 35514.0,
+    "avg_damage_taken": 33450.0,
+    "avg_heal_shield": 8655.0
   },
   {
     "id": "875",
     "hero": "腕豪",
     "full_name": "腕豪",
     "roles": [
+      "战士",
       "坦克"
     ],
     "search_terms": [
       "腕豪",
+      "瑟提",
+      "Sett",
+      "sett",
       "875"
     ],
     "win_rate": 0.512999,
-    "pick_rate": 0.010466,
+    "pick_rate": 0.104661,
     "games": 7134367,
     "wins": 3659923,
     "hex_score": 69.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Sett",
+    "avg_damage": 45615.0,
+    "avg_damage_taken": 61695.0,
+    "avg_heal_shield": 5175.0
   },
   {
     "id": "876",
     "hero": "含羞蓓蕾",
     "full_name": "含羞蓓蕾",
     "roles": [
-      "法师",
-      "坦克"
+      "战士",
+      "法师"
     ],
     "search_terms": [
       "含羞蓓蕾",
+      "莉莉娅",
+      "Lillia",
+      "lillia",
       "876"
     ],
     "win_rate": 0.537078,
-    "pick_rate": 0.007681,
+    "pick_rate": 0.076813,
     "games": 5236056,
     "wins": 2812173,
     "hex_score": 80.0,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Lillia",
+    "avg_damage": 44220.0,
+    "avg_damage_taken": 34485.0,
+    "avg_heal_shield": 10365.0
   },
   {
     "id": "887",
     "hero": "灵罗娃娃",
     "full_name": "灵罗娃娃",
     "roles": [
-      "法师",
-      "坦克"
+      "战士"
     ],
     "search_terms": [
       "灵罗娃娃",
+      "格温",
+      "Gwen",
+      "gwen",
       "887"
     ],
     "win_rate": 0.544973,
-    "pick_rate": 0.004743,
+    "pick_rate": 0.047432,
     "games": 3233285,
     "wins": 1762052,
     "hex_score": 82.2,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Gwen",
+    "avg_damage": 44496.0,
+    "avg_damage_taken": 45060.0,
+    "avg_heal_shield": 14265.0
   },
   {
     "id": "888",
     "hero": "炼金男爵",
     "full_name": "炼金男爵",
     "roles": [
+      "辅助",
       "法师"
     ],
     "search_terms": [
       "炼金男爵",
+      "烈娜塔 · 戈拉斯克",
+      "Renata",
+      "renata",
       "888"
     ],
     "win_rate": 0.506147,
-    "pick_rate": 0.001969,
+    "pick_rate": 0.01969,
     "games": 1342183,
     "wins": 679342,
     "hex_score": 63.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Renata",
+    "avg_damage": 16867.5,
+    "avg_damage_taken": 23085.0,
+    "avg_heal_shield": 2670.0
   },
   {
     "id": "893",
     "hero": "双界灵兔",
     "full_name": "双界灵兔",
     "roles": [
-      "法师"
+      "法师",
+      "刺客"
     ],
     "search_terms": [
       "双界灵兔",
+      "阿萝拉",
+      "Aurora",
+      "aurora",
       "893"
     ],
     "win_rate": 0.507098,
-    "pick_rate": 0.005598,
+    "pick_rate": 0.055977,
     "games": 3815747,
     "wins": 1934957,
     "hex_score": 64.5,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Aurora",
+    "avg_damage": 43347.0,
+    "avg_damage_taken": 26640.0,
+    "avg_heal_shield": 5745.0
   },
   {
     "id": "895",
     "hero": "不羁之悦",
     "full_name": "不羁之悦",
     "roles": [
-      "射手",
-      "坦克"
+      "战士",
+      "刺客"
     ],
     "search_terms": [
       "不羁之悦",
+      "尼菈",
+      "Nilah",
+      "nilah",
       "895"
     ],
     "win_rate": 0.512214,
-    "pick_rate": 0.001137,
+    "pick_rate": 0.011369,
     "games": 775012,
     "wins": 396972,
     "hex_score": 69.0,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Nilah",
+    "avg_damage": 36780.0,
+    "avg_damage_taken": 32445.0,
+    "avg_heal_shield": 8100.0
   },
   {
     "id": "897",
     "hero": "纳祖芒荣耀",
     "full_name": "纳祖芒荣耀",
     "roles": [
-      "坦克"
+      "坦克",
+      "战士"
     ],
     "search_terms": [
       "纳祖芒荣耀",
+      "奎桑提",
+      "KSante",
+      "ksante",
       "897"
     ],
     "win_rate": 0.447706,
-    "pick_rate": 0.002059,
+    "pick_rate": 0.02059,
     "games": 1403551,
     "wins": 628378,
     "hex_score": 36.2,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "KSante",
+    "avg_damage": 31117.5,
+    "avg_damage_taken": 56175.0,
+    "avg_heal_shield": 7470.0
   },
   {
     "id": "901",
     "hero": "炽炎雏龙",
     "full_name": "炽炎雏龙",
     "roles": [
-      "射手"
+      "射手",
+      "法师"
     ],
     "search_terms": [
       "炽炎雏龙",
+      "斯莫德",
+      "Smolder",
+      "smolder",
       "901"
     ],
     "win_rate": 0.500002,
-    "pick_rate": 0.011651,
+    "pick_rate": 0.116508,
     "games": 7941930,
     "wins": 3970977,
     "hex_score": 60.0,
     "hex_tier": "npc",
     "hex_label": "NPC",
-    "hex_tier_color": "#5a7a8a"
+    "hex_tier_color": "#5a7a8a",
+    "ddragon_key": "Smolder",
+    "avg_damage": 41061.0,
+    "avg_damage_taken": 24735.0,
+    "avg_heal_shield": 3540.0
   },
   {
     "id": "902",
     "hero": "明烛",
     "full_name": "明烛",
     "roles": [
-      "法师",
-      "辅助"
+      "辅助",
+      "法师"
     ],
     "search_terms": [
       "明烛",
+      "米利欧",
+      "Milio",
+      "milio",
       "902"
     ],
     "win_rate": 0.510699,
-    "pick_rate": 0.001993,
+    "pick_rate": 0.019928,
     "games": 1358439,
     "wins": 693754,
     "hex_score": 67.8,
     "hex_tier": "elite",
     "hex_label": "人上人",
-    "hex_tier_color": "#7d6020"
+    "hex_tier_color": "#7d6020",
+    "ddragon_key": "Milio",
+    "avg_damage": 16186.5,
+    "avg_damage_taken": 19575.0,
+    "avg_heal_shield": 12285.0
   },
   {
     "id": "904",
     "hero": "不落魔锋",
     "full_name": "不落魔锋",
     "roles": [
-      "坦克",
-      "辅助"
+      "战士"
     ],
     "search_terms": [
       "不落魔锋",
+      "亚恒",
+      "Zaahen",
+      "zaahen",
       "904"
     ],
     "win_rate": 0.528109,
-    "pick_rate": 0.003226,
+    "pick_rate": 0.03226,
     "games": 2199026,
     "wins": 1161326,
     "hex_score": 77.1,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Zaahen",
+    "avg_damage": 37968.0,
+    "avg_damage_taken": 52860.0,
+    "avg_heal_shield": 15975.0
   },
   {
     "id": "910",
     "hero": "异画师",
     "full_name": "异画师",
     "roles": [
-      "法师"
+      "法师",
+      "辅助"
     ],
     "search_terms": [
       "异画师",
+      "彗",
+      "Hwei",
+      "hwei",
       "910"
     ],
     "win_rate": 0.523983,
-    "pick_rate": 0.004609,
+    "pick_rate": 0.046089,
     "games": 3141754,
     "wins": 1646225,
     "hex_score": 75.4,
     "hex_tier": "top",
     "hex_label": "顶级",
-    "hex_tier_color": "#b4520c"
+    "hex_tier_color": "#b4520c",
+    "ddragon_key": "Hwei",
+    "avg_damage": 37840.5,
+    "avg_damage_taken": 21765.0,
+    "avg_heal_shield": 2250.0
   },
   {
     "id": "950",
     "hero": "百裂冥犬",
     "full_name": "百裂冥犬",
     "roles": [
+      "刺客",
       "战士"
     ],
     "search_terms": [
       "百裂冥犬",
+      "纳亚菲利",
+      "Naafiri",
+      "naafiri",
       "950"
     ],
     "win_rate": 0.451073,
-    "pick_rate": 0.003677,
+    "pick_rate": 0.036771,
     "games": 2506588,
     "wins": 1130655,
     "hex_score": 36.9,
     "hex_tier": "trap",
     "hex_label": "拉完了",
-    "hex_tier_color": "#7a3aa8"
+    "hex_tier_color": "#7a3aa8",
+    "ddragon_key": "Naafiri",
+    "avg_damage": 36090.0,
+    "avg_damage_taken": 30030.0,
+    "avg_heal_shield": 5640.0
   }
 ]

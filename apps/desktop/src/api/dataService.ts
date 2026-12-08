@@ -11,6 +11,7 @@ import type {
   HeroAugmentStatRow,
   HeroItemBuildPack,
   PlayerMarker,
+  ThemeKey,
 } from "../types/hexbox";
 import {
   getTierMeta,
@@ -73,8 +74,10 @@ async function fetchBundledJson<T>(fileName: string): Promise<T | undefined> {
  * fields with neutral values so views built for `augments_full.json` keep working.
  */
 function normalizeAugment(raw: Partial<AugmentCatalogEntry>, index: number): AugmentCatalogEntry {
-  const hexScore = raw.hex_score ?? 56;
-  const tierMeta = getTierMeta(hexScore);
+  // No stored score means no data: show "暂无数据" instead of inventing a neutral score.
+  const hexScore = raw.hex_score ?? 0;
+  const tierMeta =
+    raw.hex_score == null || (raw.games ?? 0) < MIN_GAMES ? INSUFFICIENT_TIER : getTierMeta(hexScore);
   const name = raw.augment_name ?? "";
   return {
     ...raw,
@@ -87,7 +90,7 @@ function normalizeAugment(raw: Partial<AugmentCatalogEntry>, index: number): Aug
     rarity: raw.rarity ?? "",
     tier: raw.tier ?? 0,
     games: raw.games ?? 0,
-    win_rate: raw.win_rate ?? 0.5,
+    win_rate: raw.win_rate ?? 0,
     pick_rate: raw.pick_rate ?? 0,
     hex_score: hexScore,
     hex_tier: raw.hex_tier ?? tierMeta.tier,
@@ -516,8 +519,21 @@ const SETTINGS_KEY = "hexbox:replica:settings:v1";
 export const SETTINGS_SCHEMA_VERSION = 1;
 const MARKERS_KEY = "hexbox:replica:markers:v1";
 
+/** Maps any stored `appearance_mode` (including legacy light/dark) to a v2 theme. */
+export function resolveTheme(mode: string | undefined | null): ThemeKey {
+  switch ((mode || "").trim()) {
+    case "prism-dark":
+    case "dark":
+      return "prism-dark";
+    case "jade":
+      return "jade";
+    default:
+      return "frost";
+  }
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
-  appearance_mode: "dark",
+  appearance_mode: "frost",
   augment_hotkey: "F8",
   item_overlay_hotkey: "F7",
   auto_show_overlay: true,
@@ -538,6 +554,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   auto_apply_summoner_spells: false,
   augment_value_mode: "balanced",
   data_sync_url: "",
+  lcu_install_dir: "",
   allow_non_lol_foreground: false,
   overlay_opacity: 95,
   overlay_zoom: 100,
@@ -588,35 +605,8 @@ export function saveSettings(patch: Partial<AppSettings>): AppSettings {
   return next;
 }
 
-const DEFAULT_MARKERS: PlayerMarker[] = [
-  {
-    puuid: "cn-hn1-carry-001",
-    summonerName: "晚风皆是意#HN1",
-    tag: "carry",
-    tagLabel: "大腿 · Carry",
-    note: "艾欧尼亚高胜率亚索/永恩，团战切入果断，偶遇 3 局全胜",
-    encounters: 3,
-    updatedAt: "2026-11-22 14:20",
-  },
-  {
-    puuid: "cn-hn1-friend-002",
-    summonerName: "海克斯科技局长#6688",
-    tag: "friend",
-    tagLabel: "熟人 · 固定车队",
-    note: "擅长前排泰坦/奥恩，主动让经济给核心",
-    encounters: 12,
-    updatedAt: "2026-11-21 22:15",
-  },
-  {
-    puuid: "cn-hn1-toxic-003",
-    summonerName: "压力怪别排我#9912",
-    tag: "toxic",
-    tagLabel: "避雷 · 压力怪",
-    note: "选人阶段不给脆皮就秒退或挂机，遇到注意保重分",
-    encounters: 2,
-    updatedAt: "2026-11-20 19:40",
-  },
-];
+/** No seeded markers: the library only holds players the user marked. */
+const DEFAULT_MARKERS: PlayerMarker[] = [];
 
 export function loadPlayerMarkers(): PlayerMarker[] {
   try {

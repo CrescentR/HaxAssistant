@@ -16,7 +16,7 @@
 //!      fall back to reading its `lockfile` only while the process is alive.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -48,6 +48,52 @@ fn cache_slot() -> &'static Mutex<Option<CachedDiscovery>> {
     CACHE.get_or_init(|| Mutex::new(None))
 }
 
+fn custom_install_dir_slot() -> &'static Mutex<Option<PathBuf>> {
+    static DIR: OnceLock<Mutex<Option<PathBuf>>> = OnceLock::new();
+    DIR.get_or_init(|| Mutex::new(None))
+}
+
+/// Set or clear an explicit League install directory override (e.g. for WeGame
+/// custom-drive installs when UAC blocks reading the elevated process command line).
+pub fn set_lcu_install_dir_override(dir: Option<PathBuf>) {
+    let cleaned = dir.and_then(|p| {
+        let s = p.to_string_lossy().trim().to_string();
+        (!s.is_empty()).then(|| PathBuf::from(s))
+    });
+    if let Ok(mut guard) = custom_install_dir_slot().lock() {
+        *guard = cleaned;
+    }
+    invalidate_discovery_cache();
+}
+
+/// Derive candidate `lockfile` paths from a user-supplied League install directory
+/// or direct lockfile path.
+pub fn custom_lcu_lockfile_candidates(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("lockfile"))
+    {
+        out.push(dir.to_path_buf());
+        return out;
+    }
+    out.push(dir.join("lockfile"));
+    out.push(dir.join("LeagueClient").join("lockfile"));
+    if let Some(parent) = dir.parent() {
+        if dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.eq_ignore_ascii_case("Game"))
+        {
+            out.push(parent.join("LeagueClient").join("lockfile"));
+            out.push(parent.join("lockfile"));
+        }
+    }
+    out.push(dir.join("Contents").join("LoL").join("lockfile"));
+    out
+}
+
 /// Clear cached credentials (e.g. after an LCU request fails or WebSocket closes).
 pub fn invalidate_discovery_cache() {
     if let Ok(mut guard) = cache_slot().lock() {
@@ -66,6 +112,11 @@ pub fn candidate_lockfile_paths() -> Vec<PathBuf> {
             if !trimmed.is_empty() {
                 paths.push(PathBuf::from(trimmed));
             }
+        }
+    }
+    if let Ok(guard) = custom_install_dir_slot().lock() {
+        if let Some(ref custom_dir) = *guard {
+            paths.extend(custom_lcu_lockfile_candidates(custom_dir));
         }
     }
 
@@ -665,5 +716,18 @@ mod tests {
 
         let empty_ps = "  101 /sbin/launchd\n  202 /usr/bin/zsh\n";
         assert!(parse_unix_ps_output(empty_ps).is_none());
+    }
+
+    #[test]
+    fn custom_install_dir_expands_wegame_and_direct_lockfile_paths() {
+        let root_cands = custom_lcu_lockfile_candidates(Path::new("/Games/League"));
+        assert!(root_cands.contains(&PathBuf::from("/Games/League/lockfile")));
+        assert!(root_cands.contains(&PathBuf::from("/Games/League/LeagueClient/lockfile")));
+
+        let game_cands = custom_lcu_lockfile_candidates(Path::new("/Games/League/Game"));
+        assert!(game_cands.contains(&PathBuf::from("/Games/League/LeagueClient/lockfile")));
+
+        let direct = custom_lcu_lockfile_candidates(Path::new("/Games/League/lockfile"));
+        assert_eq!(direct, vec![PathBuf::from("/Games/League/lockfile")]);
     }
 }

@@ -226,8 +226,16 @@ export const KaiheiView: React.FC = () => {
   };
 
   return (
-    <div className="workspace-container">
-      {/* P1: Player Search & SGP Profile */}
+    <>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">开黑标记</h1>
+          <div className="page-sub">玩家档案查询、车队与避雷标记、同局遭遇记录</div>
+        </div>
+        {statusMsg && <span className="tag accent">{statusMsg}</span>}
+      </div>
+
+      {/* Player Search & SGP Profile */}
       <div className="panel-card">
         <div className="card-header">
           <div>
@@ -238,7 +246,6 @@ export const KaiheiView: React.FC = () => {
               输入 Riot ID（如 召唤师名#Tag）或 PUUID，实时拉取近期胜率、KDA、均场 HexScore 与历史同局记录
             </div>
           </div>
-          {statusMsg && <span className="tag-badge">{statusMsg}</span>}
         </div>
 
         <form className="marker-form" onSubmit={handleSearchProfile}>
@@ -255,7 +262,7 @@ export const KaiheiView: React.FC = () => {
         </form>
 
         {profile && (
-          <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <div className="profile-box">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <div>
                 <strong style={{ fontSize: 16 }}>
@@ -280,7 +287,7 @@ export const KaiheiView: React.FC = () => {
                 <Plus size={13} /> 标记该玩家
               </button>
             </div>
-            <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10, fontSize: 13 }}>
+            <div className="kpi-strip">
               <span>分析场次：<strong>{profile.gamesAnalyzed}</strong></span>
               <span>近期胜率：<strong>{(profile.winRate * 100).toFixed(1)}%</strong></span>
               <span>场均 KDA：<strong>{profile.avgKda}</strong></span>
@@ -330,7 +337,7 @@ export const KaiheiView: React.FC = () => {
           <input
             className="hex-input"
             type="text"
-            placeholder="召唤师名称#Tag（如：晚风皆是意#HN1）"
+            placeholder="召唤师名称#Tag"
             value={summonerName}
             onChange={(e) => setSummonerName(e.target.value)}
           />
@@ -355,7 +362,7 @@ export const KaiheiView: React.FC = () => {
           </button>
         </form>
 
-        <div className="table-scroll-lg" style={{ marginTop: 12 }}>
+        <div className="table-scroll-lg">
           <table className="hex-table">
             <thead>
               <tr>
@@ -368,6 +375,13 @@ export const KaiheiView: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {markers.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 20 }}>
+                    还没有标记过玩家
+                  </td>
+                </tr>
+              )}
               {markers.map((m) => (
                 <tr key={m.puuid}>
                   <td>
@@ -416,7 +430,7 @@ export const KaiheiView: React.FC = () => {
         </div>
 
         {encounters.length === 0 ? (
-          <div className="card-sub" style={{ padding: "12px 0" }}>
+          <div className="empty-state">
             暂无自动遭遇记录。进入一场对局后，HaxAssistant 将自动记录所有同局玩家信息。
           </div>
         ) : (
@@ -467,6 +481,6 @@ export const KaiheiView: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 };

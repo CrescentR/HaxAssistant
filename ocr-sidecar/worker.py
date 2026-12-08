@@ -89,14 +89,68 @@ def get_foreground_window_title() -> Optional[str]:
     return None
 
 
+def _get_windows_foreground_process_name() -> Optional[str]:
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if not pid.value:
+            return None
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
+        if not handle:
+            return None
+        try:
+            buf_len = wintypes.DWORD(1024)
+            buf = ctypes.create_unicode_buffer(buf_len.value)
+            if kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(buf_len)):
+                return Path(buf.value).name
+        finally:
+            kernel32.CloseHandle(handle)
+    except Exception:
+        return None
+    return None
+
+
 def is_lol_foreground_window() -> tuple[bool, Optional[str]]:
     """
-    Returns whether the foreground window is a League window and its title.
-    Windows screen capture requires a known game window.
+    Returns whether the foreground window is a non-minimized League window and its title/process.
+    Windows screen capture requires a visible, non-minimized game window.
     """
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetForegroundWindow()
+            if not hwnd:
+                return False, None
+            if hasattr(user32, "IsIconic") and user32.IsIconic(wintypes.HWND(hwnd)):
+                return False, "minimized"
+            if hasattr(user32, "IsWindowVisible") and not user32.IsWindowVisible(wintypes.HWND(hwnd)):
+                return False, "hidden"
+        except Exception:
+            pass
+
+    proc_name = _get_windows_foreground_process_name()
+    if proc_name:
+        plower = proc_name.lower()
+        if plower in ("league of legends.exe", "leagueclientux.exe", "leagueclient.exe"):
+            return True, proc_name
+
     title = get_foreground_window_title()
     if not title:
-        return sys.platform != "win32", None
+        return sys.platform != "win32", proc_name
     lower = title.lower()
     keywords = (
         "league of legends",
@@ -121,6 +175,11 @@ class PersistentOcrRunner:
         self._locator: Optional[CardLocator] = None
         self._locator_failed = False
         self.watcher = AutoWatcher()
+        # Sticky card layout reuse across single-card rerolls / cursor hover occlusion (live mode only)
+        self._sticky_title_rects: List[Rect] = []
+        self._sticky_card_rects: List[Dict[str, int]] = []
+        self._sticky_image_size: Optional[tuple[int, int]] = None
+        self._sticky_at: float = 0.0
 
     def reconfigure(
         self,
@@ -243,12 +302,25 @@ class PersistentOcrRunner:
         locate_source = "preset"
         neural_rects: List[Rect] = []
         neural_cards: Optional[List[Dict[str, Any]]] = None
+        card_rects: List[Dict[str, int]] = []
+        locate_error: Optional[str] = None
 
         if locator is not None:
             try:
                 loc_out = locator.locate(image)
-                if loc_out.get("cards") and len(loc_out.get("title_rects") or []) == 3:
+                located_titles = loc_out.get("title_rects") or []
+                if loc_out.get("cards") and len(located_titles) in (3, 4):
                     neural_cards = loc_out["cards"]
+                    mon_meta = capture_meta.get("monitor") or {}
+                    off_x = int(mon_meta.get("left", 0)) if isinstance(mon_meta, dict) else 0
+                    off_y = int(mon_meta.get("top", 0)) if isinstance(mon_meta, dict) else 0
+                    for cr in loc_out.get("card_rects") or []:
+                        card_rects.append({
+                            "x": int(cr["x"]) + off_x,
+                            "y": int(cr["y"]) + off_y,
+                            "width": int(cr["width"]),
+                            "height": int(cr["height"]),
+                        })
                     neural_rects = [
                         Rect(
                             x=int(r["x"]),
@@ -256,20 +328,48 @@ class PersistentOcrRunner:
                             width=int(r["width"]),
                             height=int(r["height"]),
                         )
-                        for r in loc_out["title_rects"]
+                        for r in located_titles
                     ]
-                    locate_source = "neural-card-detector"
-            except Exception:
+                    locate_source = f"neural-card-detector-{len(neural_rects)}"
+            except Exception as exc:
                 neural_rects = []
+                locate_error = str(exc)
 
         locate_ms = (time.perf_counter() - t_loc) * 1000.0
 
+        # Sticky card layout reuse for live capture when a single card is mid-reroll or cursor-occluded
+        use_sticky = (
+            not screen_image_path
+            and not neural_rects
+            and len(self._sticky_title_rects) in (3, 4)
+            and self._sticky_image_size == image.size
+            and (time.monotonic() - self._sticky_at) <= 8.0
+        )
+        if use_sticky:
+            chosen_rects = list(self._sticky_title_rects)
+            card_rects = list(self._sticky_card_rects)
+            locate_source = f"sticky-layout-{len(chosen_rects)}"
+        else:
+            chosen_rects = neural_rects if neural_rects else list(preset.augment_rects)
+
         # 3. Recognize & match (if neural title band misses cards, cross-check preset coordinates)
-        chosen_rects = neural_rects if neural_rects else list(preset.augment_rects)
         raw_ocr, matches, ocr_ms, match_ms = self._run_rects(image, chosen_rects)
+        expected_count = len(chosen_rects)
         matched_count = sum(1 for m in matches if m.get("match_name"))
 
-        if locate_source == "neural-card-detector" and matched_count < 3:
+        if locate_source.startswith("sticky-layout") and matched_count < 2:
+            # The augment overlay closed or changed; drop sticky rects and verify once on preset
+            self._clear_sticky_layout()
+            card_rects = []
+            chosen_rects = list(preset.augment_rects)
+            p_raw, p_matches, p_ocr_ms, p_match_ms = self._run_rects(image, chosen_rects)
+            ocr_ms += p_ocr_ms
+            match_ms += p_match_ms
+            raw_ocr = p_raw
+            matches = p_matches
+            matched_count = sum(1 for m in matches if m.get("match_name"))
+            locate_source = "preset"
+        elif locate_source.startswith("neural-card-detector") and expected_count == 3 and matched_count < 3:
             p_raw, p_matches, p_ocr_ms, p_match_ms = self._run_rects(image, list(preset.augment_rects))
             p_matched = sum(1 for m in p_matches if m.get("match_name"))
             ocr_ms += p_ocr_ms
@@ -278,7 +378,16 @@ class PersistentOcrRunner:
                 chosen_rects = list(preset.augment_rects)
                 raw_ocr = p_raw
                 matches = p_matches
+                matched_count = p_matched
                 locate_source = "preset-fallback"
+
+        if not screen_image_path and locate_source.startswith("neural-card-detector") and matched_count == expected_count:
+            self._sticky_title_rects = list(chosen_rects)
+            self._sticky_card_rects = list(card_rects)
+            self._sticky_image_size = image.size
+            self._sticky_at = time.monotonic()
+        elif not screen_image_path and locate_source.startswith("sticky-layout") and matched_count >= 2:
+            self._sticky_at = time.monotonic()
 
         total_ms = (time.perf_counter() - t_start) * 1000.0
 
@@ -287,9 +396,11 @@ class PersistentOcrRunner:
             "preset_key": preset.key,
             "lang": self.lang,
             "locate_source": locate_source,
+            "locate_error": locate_error,
             "capture": capture_meta,
             "frame_probe": probe_live_frame(image, preset),
             "cards": neural_cards,
+            "card_rects": card_rects,
             "rects": [r.to_dict() for r in chosen_rects],
             "raw_ocr": raw_ocr,
             "result": matches,
@@ -319,8 +430,15 @@ class PersistentOcrRunner:
         cycle["watcher"] = self.watcher.observe(cycle)
         return cycle
 
+    def _clear_sticky_layout(self) -> None:
+        self._sticky_title_rects = []
+        self._sticky_card_rects = []
+        self._sticky_image_size = None
+        self._sticky_at = 0.0
+
     def reset_watcher(self) -> Dict[str, Any]:
         self.watcher = AutoWatcher()
+        self._clear_sticky_layout()
         return {"status": "ok", "state": self.watcher.state}
 
 

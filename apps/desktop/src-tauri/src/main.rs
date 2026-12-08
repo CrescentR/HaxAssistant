@@ -189,8 +189,16 @@ fn update_settings(
     }
     register_hotkeys(&app, state.core.clone(), &saved);
     overlay_layout::apply_zoom(&app, saved.overlay_zoom);
+    let shop_feature_enabled =
+        saved.death_shop_hint_enabled || saved.auto_show_formula_item_overlay;
     app.state::<ShopHintCell>()
-        .with(|hint| hint.set_enabled(saved.death_shop_hint_enabled));
+        .with(|hint| hint.set_enabled(shop_feature_enabled));
+    if !saved.auto_show_formula_item_overlay {
+        set_overlay_visible(&app, "item", false);
+    }
+    if !saved.player_scores_overlay_enabled {
+        set_overlay_visible(&app, "player-scores", false);
+    }
     apply_shop_hint(&app);
     let _ = app.emit("haxassistant://settings-updated", &saved);
     Ok(saved)
@@ -241,6 +249,39 @@ fn reset_overlay_position(app: AppHandle, state: State<'_, AppState>, kind: Opti
 #[tauri::command]
 fn start_overlay_drag(window: WebviewWindow) -> Result<(), String> {
     window.start_dragging().map_err(|e| e.to_string())
+}
+
+/// Temporarily toggle keyboard focus on `formula-item-overlay` so its augment
+/// search input accepts typing on Windows despite `WS_EX_NOACTIVATE`, restoring
+/// non-activating click-through behaviour as soon as the input blurs.
+#[tauri::command]
+fn set_formula_item_overlay_keyboard_focus(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("formula-item-overlay") {
+        overlay_window::set_keyboard_focus(&win, enabled).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Smoothly fit an overlay window's height to its rendered DOM content height.
+#[tauri::command]
+fn fit_overlay_content_height(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    content_height: f64,
+) -> Result<(), String> {
+    let label = window.label();
+    if !overlay_layout::is_overlay(label) || !content_height.is_finite() {
+        return Ok(());
+    }
+    let Some((_, base_w, _)) = overlay_layout::OVERLAYS.iter().find(|(l, _, _)| *l == label) else {
+        return Ok(());
+    };
+    let zoom = state.core.get_settings().overlay_zoom;
+    let factor = overlay_layout::clamp_zoom(zoom as i32) as f64 / 100.0;
+    let width = (base_w * factor).round();
+    let clamped_h = (content_height.clamp(140.0, 740.0) * factor).round();
+    let _ = window.set_size(tauri::LogicalSize::new(width, clamped_h));
+    Ok(())
 }
 
 #[tauri::command]
@@ -438,8 +479,19 @@ fn apply_shop_hint(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let visibility = handle.state::<ShopHintCell>().with(|h| h.visibility());
+        let settings = handle
+            .try_state::<AppState>()
+            .map(|s| s.core.get_settings())
+            .unwrap_or_default();
         set_overlay_visible(&handle, "item-launcher", visibility.launcher);
-        set_overlay_visible(&handle, "death-hint", visibility.panel);
+        set_overlay_visible(
+            &handle,
+            "death-hint",
+            visibility.panel && settings.death_shop_hint_enabled,
+        );
+        if settings.auto_show_formula_item_overlay {
+            set_overlay_visible(&handle, "item", visibility.panel);
+        }
         let _ = handle.emit("haxassistant://shop-hint", visibility);
     });
 }
@@ -835,6 +887,7 @@ fn spawn_background_lcu_poller(
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_millis(1500));
         let mut was_safe_to_swap = true;
+        let mut was_in_game = false;
         loop {
             tokio::select! {
                 _ = interval.tick() => {}
@@ -863,20 +916,26 @@ fn spawn_background_lcu_poller(
                 } else {
                     set_overlay_visible(&app, "champ-select", false);
                 }
-                // Shopping panel and its launcher: auto on death, but a click
-                // in this game wins over later life-state ticks.
+                // Shopping panel and its launcher: auto on death or when formula-item
+                // auto-show starts a new match; clicks in this game always win.
                 let in_game = shop_hint::in_valid_game(
                     outcome.overlay_state.live_game_ready,
                     outcome.status.connected,
                     &outcome.status.phase,
                 );
+                let shop_feature_enabled =
+                    settings.death_shop_hint_enabled || settings.auto_show_formula_item_overlay;
                 app.state::<ShopHintCell>().with(|hint| {
                     hint.observe(
-                        settings.death_shop_hint_enabled,
+                        shop_feature_enabled,
                         in_game,
                         outcome.overlay_state.is_dead,
-                    )
+                    );
+                    if in_game && !was_in_game && settings.auto_show_formula_item_overlay {
+                        hint.set_panel(true);
+                    }
                 });
+                was_in_game = in_game;
                 apply_shop_hint(&app);
             }
         }
@@ -909,11 +968,18 @@ fn register_hotkeys(app: &AppHandle, core: Arc<HexBoxCore>, settings: &AppSettin
                 let result = tokio::task::spawn_blocking(move || core_ocr.run_ocr_preset(&preset, None)).await;
                 if let Ok(Ok(response)) = result {
                     let state = core_bg.get_overlay_state();
-                    let recognized_three = response.get("ocr_matches").and_then(Value::as_array)
-                        .is_some_and(|matches| matches.len() == 3 && matches.iter().all(|entry| {
+                    let recognized_cards = response.get("ocr_matches").and_then(Value::as_array)
+                        .is_some_and(|matches| (3..=4).contains(&matches.len()) && matches.iter().all(|entry| {
                             entry.get("match_name").and_then(Value::as_str).is_some_and(|name| !name.is_empty())
                         }));
-                    if state.live_game_ready && recognized_three {
+                    if state.live_game_ready && recognized_cards {
+                        if let Some(app_state) = app_bg.try_state::<AppState>() {
+                            overlay_layout::position_augment_above_cards(
+                                &app_bg,
+                                &app_state.overlay_layout,
+                                &state.card_rects,
+                            );
+                        }
                         let _ = app_bg.emit("haxassistant://overlay-state", &state);
                         set_overlay_visible(&app_bg, "augment", true);
                     }
@@ -981,7 +1047,20 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
             let preset = settings.selected_preset_key;
             let worker = core.clone();
             let result = tokio::task::spawn_blocking(move || worker.ocr_watch_tick(&preset, None)).await;
-            let response = result.ok().and_then(Result::ok);
+            let response = match result {
+                Ok(Ok(val)) => Some(val),
+                Ok(Err(err)) => {
+                    eprintln!("[ocr-watch] tick error: {err}");
+                    if core.set_ocr_status_message(format!("OCR 运行异常：{err}")) {
+                        let _ = app.emit("haxassistant://overlay-state", core.get_overlay_state());
+                    }
+                    None
+                }
+                Err(join_err) => {
+                    eprintln!("[ocr-watch] task join error: {join_err}");
+                    None
+                }
+            };
             let signature: Vec<String> = response.as_ref()
                 .and_then(|response| response.pointer("/watcher/signature"))
                 .and_then(Value::as_array)
@@ -1010,6 +1089,13 @@ fn spawn_background_auto_ocr_watcher(app: AppHandle, core: Arc<HexBoxCore>) {
             let state = core.get_overlay_state();
             if stable && state.live_game_ready && state.candidate_augments == signature && last_signature != signature {
                 last_signature = signature;
+                if let Some(app_state) = app.try_state::<AppState>() {
+                    overlay_layout::position_augment_above_cards(
+                        &app,
+                        &app_state.overlay_layout,
+                        &state.card_rects,
+                    );
+                }
                 let _ = app.emit("haxassistant://overlay-state", &state);
                 if settings.auto_show_overlay {
                     set_overlay_visible(&app, "augment", true);
@@ -1307,6 +1393,8 @@ fn main() {
             reset_overlay_zoom,
             reset_overlay_position,
             start_overlay_drag,
+            set_formula_item_overlay_keyboard_focus,
+            fit_overlay_content_height,
             get_asset_sync_status,
             sync_remote_assets,
             sync_runtime_bundle,

@@ -37,9 +37,15 @@ def resolve_model_paths(
     if rec_model and keys_path:
         return Path(rec_model), Path(keys_path)
     if lang.startswith("ko"):
-        return base / "korean_PP-OCRv5_mobile_rec.onnx", base / "korean_PP-OCRv5_mobile_rec_keys.txt"
-    if backend == "onnx-v5" or lang.startswith("en"):
-        return base / "PP-OCRv5_mobile_rec.onnx", base / "PP-OCRv5_mobile_rec_keys.txt"
+        ko_model = base / "korean_PP-OCRv5_mobile_rec.onnx"
+        ko_keys = base / "korean_PP-OCRv5_mobile_rec_keys.txt"
+        if ko_model.exists() and ko_keys.exists():
+            return ko_model, ko_keys
+    # Prefer bundled PP-OCRv5 mobile model (higher Chinese & English accuracy) when present.
+    v5_model = base / "PP-OCRv5_mobile_rec.onnx"
+    v5_keys = base / "PP-OCRv5_mobile_rec_keys.txt"
+    if backend != "onnx-v4" and v5_model.exists() and v5_keys.exists():
+        return v5_model, v5_keys
     return base / "ch_PP-OCRv4_rec_int8.onnx", base / "ppocr_keys_v1.txt"
 
 

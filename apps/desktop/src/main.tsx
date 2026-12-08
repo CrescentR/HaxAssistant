@@ -1,20 +1,10 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  History,
-  Settings,
-  Sparkles,
-  Sun,
-  Moon,
-  Users,
-  X,
-} from "lucide-react";
+import { Activity, History, LayoutGrid, Settings, Users, X } from "lucide-react";
 import {
   loadDatabase,
   loadSettings,
+  resolveTheme,
   saveSettings,
   type LoadedHexBoxDatabase,
 } from "./api/dataService";
@@ -38,6 +28,7 @@ import type {
   AppUpdateInfo,
   LcuStatus,
   OverlayStatePayload,
+  ThemeKey,
 } from "./types/hexbox";
 import { OngoingWorkspace } from "./views/OngoingWorkspace";
 import { HexdataDataView } from "./views/HexdataDataView";
@@ -48,13 +39,51 @@ import { SettingsHubView } from "./views/SettingsHubView";
 import { OverlayApp, type OverlayKind } from "./overlays/OverlayApp";
 import "./styles/replica.css";
 
-type NavKey = "ongoing" | "hexdata" | "recommend" | "kaihei" | "history" | "settings";
+type NavKey = "ongoing" | "heroes" | "review" | "kaihei" | "settings";
+
+const NAV_ITEMS: Array<{ key: NavKey; label: string; icon: React.ReactNode }> = [
+  { key: "ongoing", label: "对局工作台", icon: <Activity size={15} /> },
+  { key: "heroes", label: "英雄图鉴", icon: <LayoutGrid size={15} /> },
+  { key: "review", label: "复盘与战绩", icon: <History size={15} /> },
+  { key: "kaihei", label: "开黑标记", icon: <Users size={15} /> },
+  { key: "settings", label: "设置", icon: <Settings size={15} /> },
+];
+
+const THEMES: Array<{ key: ThemeKey; label: string; swatch: string }> = [
+  { key: "frost", label: "霜境", swatch: "sw-frost" },
+  { key: "prism-dark", label: "极夜", swatch: "sw-dark" },
+  { key: "jade", label: "青瓷", swatch: "sw-jade" },
+];
+
+const PHASE_LABELS: Record<string, string> = {
+  None: "大厅",
+  Lobby: "房间中",
+  Matchmaking: "匹配中",
+  ReadyCheck: "确认对局",
+  ChampSelect: "选人中",
+  InProgress: "对局中",
+  Reconnect: "重连中",
+  PreEndOfGame: "结算中",
+  EndOfGame: "对局结束",
+  WaitingForStats: "等待结算",
+};
+
+const PrismLogo: React.FC = () => (
+  <div className="prism-logo" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+      <path d="M12 2L21 7.2V16.8L12 22L3 16.8V7.2L12 2Z" />
+      <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="currentColor" fillOpacity="0.28" />
+    </svg>
+  </div>
+);
 
 const App: React.FC = () => {
   const [db, setDb] = useState<LoadedHexBoxDatabase | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NavKey>("ongoing");
-  const [selectedHero, setSelectedHero] = useState<string>("寒冰射手");
+  /** Inside 英雄图鉴: the deep build page for `selectedHero`. */
+  const [heroDetailOpen, setHeroDetailOpen] = useState(false);
+  const [selectedHero, setSelectedHero] = useState<string>("");
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [overlayPreview, setOverlayPreview] = useState<OverlayKind | null>(null);
   const [lcuStatus, setLcuStatus] = useState<LcuStatus>({
@@ -148,9 +177,10 @@ const App: React.FC = () => {
     };
   }, []);
 
+  const theme = resolveTheme(settings.appearance_mode);
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", settings.appearance_mode);
-  }, [settings.appearance_mode]);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const handleUpdateSettings = (patch: Partial<AppSettings>) => {
     const next = saveSettings(patch);
@@ -163,22 +193,15 @@ const App: React.FC = () => {
     tauriHandleMainClose(action, rememberClose).catch(() => {});
   };
 
-  const handleOpenHeroRecommend = (heroName: string) => {
+  const openHeroDetail = (heroName: string) => {
     setSelectedHero(heroName);
-    setActiveTab("recommend");
+    setHeroDetailOpen(true);
+    setActiveTab("heroes");
   };
 
   const handleOpenOverlayPreview = (kind: string) => {
-    const valid: OverlayKind[] = [
-      "augment",
-      "item",
-      "champ-select",
-      "player-scores",
-      "death-hint",
-    ];
-    const resolved: OverlayKind = valid.includes(kind as OverlayKind)
-      ? (kind as OverlayKind)
-      : "augment";
+    const valid: OverlayKind[] = ["augment", "item", "champ-select", "player-scores", "death-hint"];
+    const resolved: OverlayKind = valid.includes(kind as OverlayKind) ? (kind as OverlayKind) : "augment";
     if (isTauriRuntime()) {
       tauriToggleOverlay(resolved).catch(() => setOverlayPreview(resolved));
       return;
@@ -186,74 +209,92 @@ const App: React.FC = () => {
     setOverlayPreview(resolved);
   };
 
-  const navItems: Array<{ key: NavKey; label: string; icon: React.ReactNode }> = [
-    { key: "ongoing", label: "对局工作台", icon: <Activity size={17} /> },
-    { key: "hexdata", label: "全量数据库", icon: <BarChart3 size={17} /> },
-    { key: "recommend", label: "英雄详情库", icon: <BookOpen size={17} /> },
-    { key: "kaihei", label: "开黑与标记", icon: <Users size={17} /> },
-    { key: "history", label: "个人战绩", icon: <History size={17} /> },
-    { key: "settings", label: "设置中心", icon: <Settings size={17} /> },
-  ];
+  const desktop = isTauriRuntime();
+  const ocrReady = liveOverlayState?.liveGameReady === true;
+  const liveLabel = !desktop
+    ? "Web 预览"
+    : lcuStatus.connected
+      ? `LCU · ${PHASE_LABELS[lcuStatus.phase] ?? lcuStatus.phase}${ocrReady ? " · OCR 就绪" : ""}`
+      : lcuStatus.client_running
+        ? "客户端已启动 · LCU 未连接"
+        : "LCU 未连接";
+  const summonerName = lcuStatus.summoner_name?.trim() || "";
 
   return (
-    <div className="app-shell">
-      <aside className="app-sidebar">
-        <div className="brand-block">
-          <img src="/app-logo.png" alt="HaxAssistant" className="brand-logo" />
-          <div>
-            <div className="brand-name">HaxAssistant</div>
-            <div className="brand-sub">海克斯助手</div>
+    <div className="app-root">
+      <div className="aurora-layer" />
+
+      <header className="topbar">
+        <div className="brand-lockup">
+          <PrismLogo />
+          <div className="brand-text-col">
+            <span className="brand-title">HaxAssistant</span>
+            <span className="brand-sub">Patch {db?.patch ?? "—"} · ARAM Mayhem</span>
           </div>
         </div>
 
-        <nav className="sidebar-nav">
-          {navItems.map((item) => (
+        <nav className="island-dock" aria-label="主导航">
+          {NAV_ITEMS.map((item) => (
             <button
               key={item.key}
-              className={`nav-item ${activeTab === item.key ? "active" : ""}`}
-              onClick={() => setActiveTab(item.key)}
+              type="button"
+              className={`dock-btn ${activeTab === item.key ? "active" : ""}`}
+              aria-current={activeTab === item.key ? "page" : undefined}
+              title={item.label}
+              onClick={() => {
+                if (item.key === "heroes" && activeTab === "heroes") setHeroDetailOpen(false);
+                setActiveTab(item.key);
+              }}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span className="lbl">{item.label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="sidebar-footer">
-          <button
-            className="hex-btn ghost sm full-width"
-            onClick={() =>
-              handleUpdateSettings({
-                appearance_mode: settings.appearance_mode === "dark" ? "light" : "dark",
-              })
-            }
-          >
-            {settings.appearance_mode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-            {settings.appearance_mode === "dark" ? "切换浅色模式" : "切换深色模式"}
-          </button>
-          <div className="sidebar-meta">
-            <Sparkles size={12} className="gold-text" />
-            <span>
-              Patch {db?.patch || "16.22"} ·{" "}
-              {isTauriRuntime()
-                ? lcuStatus.connected
-                  ? `LCU: ${lcuStatus.phase}`
-                  : lcuStatus.client_running ? "已检测到客户端 · LCU 未连接" : "LCU 未连接"
-                : "Web 预览"}
-            </span>
+        <div className="topbar-right">
+          <div className="theme-switch" role="radiogroup" aria-label="主题">
+            {THEMES.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="radio"
+                aria-checked={theme === t.key}
+                className={`theme-btn ${theme === t.key ? "active" : ""}`}
+                title={t.label}
+                onClick={() => handleUpdateSettings({ appearance_mode: t.key })}
+              >
+                <span className={`sw ${t.swatch}`} />
+                <span className="lbl">{t.label}</span>
+              </button>
+            ))}
           </div>
+          <div className="live-chip" title={liveLabel}>
+            <span className={`pulse-dot ${lcuStatus.connected ? "on" : lcuStatus.client_running ? "warn" : ""}`} />
+            <span>{liveLabel}</span>
+          </div>
+          <button
+            type="button"
+            className="summoner-mini-chip"
+            title="查看复盘与战绩"
+            onClick={() => setActiveTab("review")}
+          >
+            <span className="summoner-avatar">{summonerName ? summonerName.slice(0, 1) : "?"}</span>
+            <span className="summoner-mini-name">{summonerName || "未登录"}</span>
+            <span className="summoner-mini-meta">战绩 →</span>
+          </button>
         </div>
-      </aside>
+      </header>
 
-      <main className="app-main">
+      <main className="view-stage">
         {pendingUpdate?.available && (
-          <div className="panel-card update-banner">
+          <div className="banner-row accent">
             <span>
               发现新版本 {pendingUpdate.version}（当前 {pendingUpdate.currentVersion}）
             </span>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="row">
               <button
-                className="hex-btn primary sm"
+                className="btn primary sm"
                 onClick={() => {
                   setPendingUpdate(null);
                   setActiveTab("settings");
@@ -261,7 +302,7 @@ const App: React.FC = () => {
               >
                 查看并更新
               </button>
-              <button className="hex-btn ghost sm" onClick={() => setPendingUpdate(null)}>
+              <button className="btn ghost sm" onClick={() => setPendingUpdate(null)}>
                 稍后
               </button>
             </div>
@@ -269,15 +310,13 @@ const App: React.FC = () => {
         )}
 
         {loadError && (
-          <div className="panel-card error-card">
+          <div className="banner-row error" role="alert">
             {db ? "数据刷新失败，继续使用已加载的数据：" : "数据加载失败："}
             {loadError}
           </div>
         )}
 
-        {!db && !loadError && (
-          <div className="panel-card loading-card">正在加载海克斯全量数据库...</div>
-        )}
+        {!db && !loadError && <div className="glass-card loading-card">正在加载海克斯数据库…</div>}
 
         {db && activeTab === "ongoing" && (
           <OngoingWorkspace
@@ -285,23 +324,29 @@ const App: React.FC = () => {
             settings={settings}
             lcuStatus={lcuStatus}
             liveOverlayState={liveOverlayState}
-            onOpenHeroRecommend={handleOpenHeroRecommend}
+            onOpenHeroRecommend={openHeroDetail}
             onOpenOverlayPreview={handleOpenOverlayPreview}
           />
         )}
-        {db && activeTab === "hexdata" && (
-          <HexdataDataView db={db} onSelectHero={handleOpenHeroRecommend} />
+        {db && activeTab === "heroes" && !heroDetailOpen && (
+          <HexdataDataView db={db} onSelectHero={openHeroDetail} />
         )}
-        {db && activeTab === "recommend" && (
+        {db && activeTab === "heroes" && heroDetailOpen && (
           <RecommendView
             db={db}
             heroName={selectedHero}
             onSelectHero={setSelectedHero}
+            onBack={() => setHeroDetailOpen(false)}
           />
         )}
         {db && activeTab === "kaihei" && <KaiheiView />}
-        {db && activeTab === "history" && (
-          <PersonalHistoryView db={db} onSelectHero={handleOpenHeroRecommend} />
+        {db && activeTab === "review" && (
+          <PersonalHistoryView
+            db={db}
+            onSelectHero={openHeroDetail}
+            valueMode={settings.augment_value_mode}
+            liveOverlayState={liveOverlayState}
+          />
         )}
         {db && activeTab === "settings" && (
           <SettingsHubView
@@ -315,27 +360,23 @@ const App: React.FC = () => {
 
       {closePromptOpen && (
         <div className="overlay-modal-backdrop" onClick={() => setClosePromptOpen(false)}>
-          <div className="panel-card close-prompt" onClick={(e) => e.stopPropagation()}>
+          <div className="glass-card close-prompt" onClick={(e) => e.stopPropagation()}>
             <h3>关闭 HaxAssistant</h3>
             <div className="card-sub">
               最小化到托盘后，悬浮窗、自动接受对局和 OCR 会继续工作；点托盘图标可以重新打开主窗口。
             </div>
-            <label className="setting-row" style={{ marginTop: 12 }}>
-              <span>记住我的选择（可在设置中心修改）</span>
-              <input
-                type="checkbox"
-                checked={rememberClose}
-                onChange={(e) => setRememberClose(e.target.checked)}
-              />
+            <label className="setting-row">
+              <span>记住我的选择（可在设置中修改）</span>
+              <input type="checkbox" checked={rememberClose} onChange={(e) => setRememberClose(e.target.checked)} />
             </label>
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
-              <button className="hex-btn ghost sm" onClick={() => setClosePromptOpen(false)}>
+            <div className="row" style={{ justifyContent: "flex-end" }}>
+              <button className="btn ghost sm" onClick={() => setClosePromptOpen(false)}>
                 取消
               </button>
-              <button className="hex-btn ghost sm" onClick={() => handleCloseChoice("exit")}>
+              <button className="btn ghost sm" onClick={() => handleCloseChoice("exit")}>
                 退出程序
               </button>
-              <button className="hex-btn primary sm" onClick={() => handleCloseChoice("tray")}>
+              <button className="btn primary sm" onClick={() => handleCloseChoice("tray")}>
                 最小化到托盘
               </button>
             </div>
@@ -347,28 +388,30 @@ const App: React.FC = () => {
         <div className="overlay-modal-backdrop" onClick={() => setOverlayPreview(null)}>
           <div className="overlay-modal-shell" onClick={(e) => e.stopPropagation()}>
             <div className="overlay-modal-bar">
-              <span>悬浮窗实时预览 · {overlayPreview}</span>
+              <span>悬浮窗预览 · {overlayPreview}</span>
               <div className="overlay-modal-actions">
                 <a
                   href={`/overlay.html?overlay=${overlayPreview}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="hex-btn ghost sm"
+                  className="btn ghost sm"
                 >
                   独立窗口打开
                 </a>
-                <button className="hex-btn ghost sm" onClick={() => setOverlayPreview(null)}>
+                <button className="btn ghost sm" onClick={() => setOverlayPreview(null)}>
                   <X size={14} /> 关闭
                 </button>
               </div>
             </div>
             <div className="overlay-modal-content">
-              <OverlayApp
-                kind={overlayPreview}
-                db={db}
-                liveState={liveOverlayState ?? undefined}
-                valueMode={settings.augment_value_mode}
-              />
+              <div style={{ width: overlayPreview === "augment" ? 980 : 460, maxWidth: "100%" }}>
+                <OverlayApp
+                  kind={overlayPreview}
+                  db={db}
+                  liveState={liveOverlayState ?? undefined}
+                  valueMode={settings.augment_value_mode}
+                />
+              </div>
             </div>
           </div>
         </div>

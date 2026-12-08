@@ -51,6 +51,7 @@ fn main() {
                     | "player_markers.json"
                     | "player_encounters.json"
                     | "augment_offer_stats.json"
+                    | "match_offer_logs.json"
             )
     });
     stage(&workspace.join("models"), &staged.join("models"), |n| !n.starts_with('.'));

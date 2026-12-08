@@ -1,47 +1,69 @@
-import React, { useMemo, useState } from "react";
-import {
-  BarChart3,
-  Flame,
-  Percent,
-  Search,
-  ShieldAlert,
-  Sparkles,
-  Trophy,
-} from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Flame, Search, ShieldAlert } from "lucide-react";
 import type { LoadedHexBoxDatabase } from "../api/dataService";
-import { getChampionIconUrl } from "../utils/hexScore";
+import type { AugmentCatalogEntry, ChampionSummary } from "../types/hexbox";
+import {
+  compactCount,
+  getItemIconUrl,
+  getRowTierMeta,
+  iconSources,
+  imgFallback,
+  MIN_GAMES,
+  pct,
+  rarityClass,
+  signedPct,
+  splashSources,
+} from "../utils/hexScore";
 
 interface Props {
   db: LoadedHexBoxDatabase;
   onSelectHero: (heroName: string) => void;
 }
 
+type Board = "heroes" | "augments";
+type HeroSort = "win_rate" | "hex_score" | "pick_rate" | "games";
+type AugSort = "win_rate" | "hex_score" | "pick_rate" | "games";
+
+const ROLES = ["全部", "战士", "法师", "射手", "刺客", "坦克", "辅助"];
+const RARITIES = ["全部", "棱彩", "黄金", "白银"];
+const SORTS: Array<[HeroSort, string]> = [
+  ["win_rate", "胜率"],
+  ["hex_score", "指数"],
+  ["pick_rate", "登场率"],
+  ["games", "场次"],
+];
+
+const matchesQuery = (c: ChampionSummary, q: string) =>
+  !q ||
+  c.hero.toLowerCase().includes(q) ||
+  (c.full_name ?? "").toLowerCase().includes(q) ||
+  (c.ddragon_key ?? "").toLowerCase().includes(q) ||
+  (c.search_terms ?? []).some((t) => t.toLowerCase().includes(q));
+
 export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
-  const [subTab, setSubTab] = useState<"heroes" | "augments" | "mechanics" | "rarity">("heroes");
-  const [query, setQuery] = useState<string>("");
-  const [roleFilter, setRoleFilter] = useState<string>("ALL");
-  const [rarityFilter, setRarityFilter] = useState<string>("ALL");
-  const [sortBy, setSortBy] = useState<"win_rate" | "pick_rate" | "games" | "hex_score">("win_rate");
+  const [board, setBoard] = useState<Board>("heroes");
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState("全部");
+  const [rarity, setRarity] = useState("全部");
+  const [heroSort, setHeroSort] = useState<HeroSort>("win_rate");
+  const [augSort, setAugSort] = useState<AugSort>("win_rate");
+  const [activeHeroId, setActiveHeroId] = useState<string>("");
+  const [activeAugId, setActiveAugId] = useState<string>("");
 
-  const filteredHeroes = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return [...db.champions]
-      .filter((c) => {
-        if (roleFilter !== "ALL" && !c.roles?.includes(roleFilter)) return false;
-        if (!q) return true;
-        return (
-          c.hero.toLowerCase().includes(q) ||
-          c.search_terms?.some((t) => t.toLowerCase().includes(q))
-        );
-      })
-      .sort((a, b) => Number(b[sortBy] || 0) - Number(a[sortBy] || 0));
-  }, [db.champions, query, roleFilter, sortBy]);
+  const totalGames = useMemo(() => db.champions.reduce((s, c) => s + (c.games || 0), 0), [db.champions]);
 
-  const filteredAugments = useMemo(() => {
+  const heroes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return [...db.augments]
+    return db.champions
+      .filter((c) => (role === "全部" || c.roles?.includes(role)) && matchesQuery(c, q))
+      .sort((a, b) => Number(b[heroSort] || 0) - Number(a[heroSort] || 0));
+  }, [db.champions, query, role, heroSort]);
+
+  const augments = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return db.augments
       .filter((a) => {
-        if (rarityFilter !== "ALL" && !a.rarity?.includes(rarityFilter)) return false;
+        if (rarity !== "全部" && !a.rarity?.includes(rarity)) return false;
         if (!q) return true;
         return (
           a.augment_name.toLowerCase().includes(q) ||
@@ -49,376 +71,468 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
           a.description?.toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => Number(b[sortBy] || 0) - Number(a[sortBy] || 0));
-  }, [db.augments, query, rarityFilter, sortBy]);
+      .sort((a, b) => Number(b[augSort] || 0) - Number(a[augSort] || 0));
+  }, [db.augments, query, rarity, augSort]);
+
+  // Keep a selection that is visible; fall back to the top row of the current list.
+  useEffect(() => {
+    if (heroes.length > 0 && !heroes.some((h) => h.id === activeHeroId)) setActiveHeroId(heroes[0].id);
+  }, [heroes, activeHeroId]);
+  useEffect(() => {
+    if (augments.length > 0 && !augments.some((a) => a.id === activeAugId)) setActiveAugId(augments[0].id);
+  }, [augments, activeAugId]);
+
+  const activeHero = heroes.find((h) => h.id === activeHeroId) ?? heroes[0];
+  const activeHeroRank = activeHero ? heroes.indexOf(activeHero) + 1 : 0;
+  const activeAug = augments.find((a) => a.id === activeAugId) ?? augments[0];
 
   return (
-    <div className="workspace-container">
-      {/* Header & Sub-Navigation */}
-      <div className="panel-card">
-        <div className="card-header">
-          <div>
-            <h3>
-              <BarChart3 size={18} className="gold-text" /> 海克斯大乱斗全量数据库 (Patch {db.patch})
-            </h3>
-            <div className="card-sub">
-              完整收录 {db.champions.length} 位英雄、{db.augments.length} 个强化符文、
-              {db.mechanicPairs.links.length} 组机制联动与 {db.mechanicPairs.conflicts.length}{" "}
-              类互斥冲突规则
-            </div>
-          </div>
-
-          <div className="phase-tabs">
-            <button
-              className={`phase-tab ${subTab === "heroes" ? "active" : ""}`}
-              onClick={() => setSubTab("heroes")}
-            >
-              <Trophy size={14} /> 英雄强度总榜 ({db.champions.length})
-            </button>
-            <button
-              className={`phase-tab ${subTab === "augments" ? "active" : ""}`}
-              onClick={() => setSubTab("augments")}
-            >
-              <Sparkles size={14} /> 海克斯强化总榜 ({db.augments.length})
-            </button>
-            <button
-              className={`phase-tab ${subTab === "mechanics" ? "active" : ""}`}
-              onClick={() => setSubTab("mechanics")}
-            >
-              <Flame size={14} /> 隐藏机制联动 & 废卡冲突表
-            </button>
-            <button
-              className={`phase-tab ${subTab === "rarity" ? "active" : ""}`}
-              onClick={() => setSubTab("rarity")}
-            >
-              <Percent size={14} /> 各回合品阶刷新概率
-            </button>
-          </div>
+    <div className="heroes-bento">
+      <aside className="glass-card roster-card">
+        <div className="gc-head">
+          <h1 className="roster-title">{board === "heroes" ? "版本强度榜" : "海克斯价值榜"}</h1>
+          <span className="roster-meta">
+            {board === "heroes"
+              ? `${compactCount(totalGames)}场 · ${heroes.length}/${db.champions.length}`
+              : `${augments.length}/${db.augments.length} 张`}
+          </span>
         </div>
 
-        {(subTab === "heroes" || subTab === "augments") && (
-          <div className="data-filter-bar">
-            <div className="search-box" style={{ maxWidth: 320 }}>
-              <Search size={15} />
-              <input
-                type="text"
-                placeholder={
-                  subTab === "heroes" ? "搜索英雄名称 / 别名..." : "搜索海克斯名称 / 效果关键词..."
-                }
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
+        <div className="segmented" role="tablist" aria-label="榜单">
+          <button
+            role="tab"
+            aria-selected={board === "heroes"}
+            className={`seg-btn ${board === "heroes" ? "active" : ""}`}
+            onClick={() => setBoard("heroes")}
+          >
+            英雄榜
+          </button>
+          <button
+            role="tab"
+            aria-selected={board === "augments"}
+            className={`seg-btn ${board === "augments" ? "active" : ""}`}
+            onClick={() => setBoard("augments")}
+          >
+            海克斯榜
+          </button>
+        </div>
 
-            {subTab === "heroes" ? (
-              <div className="role-filter-row">
-                {["ALL", "战士", "法师", "射手", "刺客", "坦克", "辅助"].map((r) => (
-                  <button
-                    key={r}
-                    className={`role-chip ${roleFilter === r ? "active" : ""}`}
-                    onClick={() => setRoleFilter(r)}
-                  >
-                    {r === "ALL" ? "全部位置" : r}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="role-filter-row">
-                {["ALL", "棱彩", "黄金", "白银"].map((r) => (
-                  <button
-                    key={r}
-                    className={`role-chip ${rarityFilter === r ? "active" : ""}`}
-                    onClick={() => setRarityFilter(r)}
-                  >
-                    {r === "ALL" ? "全部品阶" : r}
-                  </button>
-                ))}
-              </div>
-            )}
+        <label className="search-pill-box">
+          <Search size={14} />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={board === "heroes" ? "搜索英雄、称号或英文名…" : "搜索海克斯名称或效果…"}
+          />
+        </label>
 
-            <div className="sort-group">
-              <span>排序依据：</span>
-              {(
-                [
-                  ["win_rate", "胜率"],
-                  ["hex_score", "HexScore"],
-                  ["pick_rate", "登场率"],
-                  ["games", "样本量"],
-                ] as const
-              ).map(([k, lbl]) => (
+        <div className="roster-controls">
+          <div className="chip-bar">
+            {(board === "heroes" ? ROLES : RARITIES).map((r) => {
+              const on = board === "heroes" ? role === r : rarity === r;
+              return (
                 <button
-                  key={k}
-                  className={`role-chip ${sortBy === k ? "active" : ""}`}
-                  onClick={() => setSortBy(k)}
+                  key={r}
+                  className={`r-chip ${on ? "active" : ""}`}
+                  onClick={() => (board === "heroes" ? setRole(r) : setRarity(r))}
                 >
-                  {lbl}
+                  {r}
                 </button>
-              ))}
+              );
+            })}
+          </div>
+        </div>
+        <div className="segmented" aria-label="排序">
+          {SORTS.map(([k, lbl]) => {
+            const on = board === "heroes" ? heroSort === k : augSort === k;
+            return (
+              <button
+                key={k}
+                className={`seg-btn ${on ? "active" : ""}`}
+                onClick={() => (board === "heroes" ? setHeroSort(k) : setAugSort(k))}
+              >
+                {lbl}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="roster-list">
+          {board === "heroes" &&
+            heroes.map((h, idx) => {
+              const tier = getRowTierMeta(h.hex_score, h.games);
+              const icon = iconSources(h.id, h.ddragon_key);
+              return (
+                <button
+                  key={h.id}
+                  type="button"
+                  className={`h-tile ${idx < 3 ? "top3" : ""} ${activeHero?.id === h.id ? "active" : ""}`}
+                  onClick={() => setActiveHeroId(h.id)}
+                  onDoubleClick={() => onSelectHero(h.hero)}
+                >
+                  <span className="h-rank">{String(idx + 1).padStart(2, "0")}</span>
+                  <span className="h-pic-wrap">
+                    <img className="h-pic" src={icon.src} onError={icon.onError} alt="" loading="lazy" />
+                    <span className="h-tier-dot">{tier.label}</span>
+                  </span>
+                  <span className="h-info">
+                    <span className="h-name-row">
+                      <span className="h-cn">{h.hero}</span>
+                      <span className="h-role-txt">{h.roles?.join("/")}</span>
+                    </span>
+                    <span className="h-sub-meta">
+                      <span>{compactCount(h.games)}场</span>
+                      <span>指数 {tier.tier === "insufficient" ? "—" : h.hex_score.toFixed(1)}</span>
+                    </span>
+                  </span>
+                  <span className="h-wr-block">
+                    <div className="h-wr-num">{pct(h.win_rate)}</div>
+                    <div className="h-pick-mini">登场 {pct(h.pick_rate)}</div>
+                  </span>
+                </button>
+              );
+            })}
+
+          {board === "augments" &&
+            augments.map((a, idx) => {
+              const tier = getRowTierMeta(a.hex_score, a.games);
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  className={`h-tile ${idx < 3 ? "top3" : ""} ${activeAug?.id === a.id ? "active" : ""}`}
+                  onClick={() => setActiveAugId(a.id)}
+                >
+                  <span className="h-rank">{String(idx + 1).padStart(2, "0")}</span>
+                  <span className="h-pic-wrap" style={{ display: "grid", placeItems: "center" }}>
+                    <span className={`rarity-gem ${rarityClass(a.rarity)}`} style={{ width: 16, height: 16 }} />
+                  </span>
+                  <span className="h-info">
+                    <span className="h-name-row">
+                      <span className="h-cn">{a.augment_name}</span>
+                      <span className="h-role-txt">{a.rarity}</span>
+                    </span>
+                    <span className="h-sub-meta">
+                      <span>{compactCount(a.games)}场</span>
+                      <span>{tier.label}</span>
+                    </span>
+                  </span>
+                  <span className="h-wr-block">
+                    <div className="h-wr-num">{a.games > 0 ? pct(a.win_rate) : "—"}</div>
+                    <div className="h-pick-mini">选取 {pct(a.pick_rate, 2)}</div>
+                  </span>
+                </button>
+              );
+            })}
+
+          {(board === "heroes" ? heroes.length : augments.length) === 0 && (
+            <div className="empty-state">没有符合条件的{board === "heroes" ? "英雄" : "海克斯"}</div>
+          )}
+        </div>
+      </aside>
+
+      <div className="bento-right">
+        {board === "heroes" && activeHero && (
+          <HeroSpotlight db={db} hero={activeHero} rank={activeHeroRank} onOpenDetail={onSelectHero} />
+        )}
+        {board === "augments" && activeAug && <AugmentSpotlight db={db} augment={activeAug} />}
+        <DataSourceCard db={db} totalGames={totalGames} />
+      </div>
+    </div>
+  );
+};
+
+const HeroSpotlight: React.FC<{
+  db: LoadedHexBoxDatabase;
+  hero: ChampionSummary;
+  rank: number;
+  onOpenDetail: (heroName: string) => void;
+}> = ({ db, hero, rank, onOpenDetail }) => {
+  const tier = getRowTierMeta(hero.hex_score, hero.games);
+  const splash = splashSources(hero.id, hero.ddragon_key);
+  const formula = db.formulaItemsByHero[hero.hero] || db.formulaItemsByHero[hero.id];
+  const skill = db.skillOrdersByHeroId[hero.id];
+
+  const coreAugs = useMemo(
+    () =>
+      [...(db.heroAugmentStats[hero.hero] || [])]
+        .filter((r) => r.games >= MIN_GAMES)
+        .sort((a, b) => b.hex_score - a.hex_score)
+        .slice(0, 5),
+    [db.heroAugmentStats, hero.hero]
+  );
+
+  const buildItems = useMemo(() => {
+    if (!formula) return [];
+    const list = [...formula.coreItems];
+    if (formula.boots && !list.some((i) => i.id === formula.boots!.id)) list.splice(1, 0, formula.boots);
+    return list.slice(0, 6);
+  }, [formula]);
+
+  return (
+    <>
+      <div className="hero-cinema-card">
+        <img key={splash.src} className="cinema-img" src={splash.src} onError={splash.onError} alt="" />
+        <div className="cinema-scrim" />
+        <div className="cinema-top">
+          <span className="frosted-tag prism">
+            NO.{String(rank).padStart(2, "0")} · {tier.label}
+          </span>
+          <span className="frosted-tag">{hero.games.toLocaleString()} 场样本</span>
+        </div>
+        <div className="cinema-bottom">
+          <div style={{ minWidth: 0 }}>
+            <div className="cinema-en">
+              {(hero.ddragon_key || hero.full_name || "").toUpperCase()}
+              {hero.roles?.length ? ` · ${hero.roles.join(" / ")}` : ""}
+            </div>
+            <div className="cinema-cn">{hero.hero}</div>
+          </div>
+          <div className="cinema-kpis">
+            <div className="cinema-kpi-box">
+              <div className="ck-lbl">全服胜率</div>
+              <div className="ck-val highlight">{pct(hero.win_rate)}</div>
+            </div>
+            <div className="cinema-kpi-box">
+              <div className="ck-lbl">登场率</div>
+              <div className="ck-val">{pct(hero.pick_rate)}</div>
+            </div>
+            <div className="cinema-kpi-box">
+              <div className="ck-lbl">综合指数</div>
+              <div className="ck-val">{tier.tier === "insufficient" ? "—" : hero.hex_score.toFixed(1)}</div>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* SubTab 1: Heroes Table */}
-      {subTab === "heroes" && (
-        <div className="panel-card">
-          <div className="table-scroll-lg">
-            <table className="hex-table">
-              <thead>
-                <tr>
-                  <th>排名</th>
-                  <th>英雄</th>
-                  <th>定位</th>
-                  <th>强度评级</th>
-                  <th>全服胜率</th>
-                  <th>登场率</th>
-                  <th>场均 KDA</th>
-                  <th>场均伤害</th>
-                  <th>场均承伤</th>
-                  <th>场均治疗/护盾</th>
-                  <th>样本场次</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredHeroes.map((h, idx) => (
-                  <tr key={h.id}>
-                    <td>#{idx + 1}</td>
-                    <td>
-                      <div className="cell-with-icon">
-                        <img
-                          src={getChampionIconUrl(h.id)}
-                          alt={h.hero}
-                          className="hero-avatar-sm"
-                          onError={(e) => ((e.target as HTMLImageElement).src = "/app-logo.png")}
-                        />
-                        <strong>{h.hero}</strong>
-                      </div>
-                    </td>
-                    <td>{h.roles?.join(" / ") || "全能"}</td>
-                    <td>
-                      <span
-                        className="tier-pill"
-                        style={{ background: h.hex_tier_color, color: "#fff" }}
-                      >
-                        {h.hex_label} · {h.hex_score.toFixed(1)}
-                      </span>
-                    </td>
-                    <td className={h.win_rate >= 0.51 ? "pos-text" : h.win_rate < 0.48 ? "neg-text" : ""}>
-                      <strong>{(h.win_rate * 100).toFixed(2)}%</strong>
-                    </td>
-                    <td>{(h.pick_rate * 100).toFixed(2)}%</td>
-                    <td>{h.kda ? h.kda.toFixed(2) : "—"}</td>
-                    <td>{h.avg_damage ? Math.round(h.avg_damage).toLocaleString() : "—"}</td>
-                    <td>
-                      {h.avg_damage_taken ? Math.round(h.avg_damage_taken).toLocaleString() : "—"}
-                    </td>
-                    <td>
-                      {h.avg_heal_shield ? Math.round(h.avg_heal_shield).toLocaleString() : "4,600"}
-                    </td>
-                    <td>{h.games.toLocaleString()}</td>
-                    <td>
-                      <button
-                        className="hex-btn ghost sm"
-                        onClick={() => onSelectHero(h.hero)}
-                      >
-                        海克斯/出装详情 →
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="bento-sub-grid">
+        <div className="glass-card">
+          <div className="gc-head">
+            <span className="gc-title">海克斯核心构筑</span>
+            <span className="gc-sub">按本英雄评分排序</span>
           </div>
-        </div>
-      )}
-
-      {/* SubTab 2: Augments Table */}
-      {subTab === "augments" && (
-        <div className="panel-card">
-          <div className="table-scroll-lg">
-            <table className="hex-table">
-              <thead>
-                <tr>
-                  <th>排名</th>
-                  <th>海克斯名称</th>
-                  <th>英文标识</th>
-                  <th>品阶</th>
-                  <th>全局评级</th>
-                  <th>全服胜率</th>
-                  <th>选取率</th>
-                  <th>第1~4轮阶段偏移 (Stage Shift)</th>
-                  <th>样本场次</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAugments.map((a, idx) => {
-                  const shifts = db.stageShifts[a.augment_name] || {};
-                  return (
-                    <tr key={a.id}>
-                      <td>#{idx + 1}</td>
-                      <td>
-                        <strong>{a.augment_name}</strong>
-                        <div className="row-desc-sub">{a.description}</div>
-                      </td>
-                      <td>{a.english_name}</td>
-                      <td>
-                        <span className="aug-rarity-pill">{a.rarity}</span>
-                      </td>
-                      <td>
-                        <span
-                          className="tier-pill"
-                          style={{ background: a.hex_tier_color, color: "#fff" }}
-                        >
-                          {a.hex_label} · {a.hex_score.toFixed(1)}
-                        </span>
-                      </td>
-                      <td className={a.win_rate >= 0.52 ? "pos-text" : a.win_rate < 0.48 ? "neg-text" : ""}>
-                        <strong>{(a.win_rate * 100).toFixed(2)}%</strong>
-                      </td>
-                      <td>{(a.pick_rate * 100).toFixed(3)}%</td>
-                      <td>
-                        <div className="stage-shift-pills">
-                          {[1, 2, 3, 4].map((s) => {
-                            const val = shifts[s];
-                            if (val === undefined) return null;
-                            return (
-                              <span
-                                key={s}
-                                className={`tag-badge ${val >= 0 ? "success" : "warn"}`}
-                              >
-                                S{s}: {val >= 0 ? "+" : ""}
-                                {(val * 100).toFixed(1)}%
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </td>
-                      <td>{a.games.toLocaleString()}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* SubTab 3: Hidden Mechanic Links & Conflicts (Extracted from .rdata) */}
-      {subTab === "mechanics" && (
-        <div className="grid-2col">
-          <div className="panel-card">
-            <div className="card-header">
-              <h3>
-                <Flame size={16} className="gold-text" /> {db.mechanicPairs.links.length} 组强机制联动组合
-              </h3>
-            </div>
-            <p className="card-desc">
-              收录实战中触发强协同效果的海克斯机制联动与互斥规则，选卡推荐将自动纳入联动加权与冲突预警。
-            </p>
-            <div className="table-scroll-lg">
-              <table className="hex-table">
-                <thead>
-                  <tr>
-                    <th>海克斯 A</th>
-                    <th>海克斯 B</th>
-                    <th>机制流派</th>
-                    <th>协同触发原理</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {db.mechanicPairs.links.map((lk, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <strong className="gold-text">【{lk.aName}】</strong>
-                      </td>
-                      <td>
-                        <strong className="gold-text">【{lk.bName}】</strong>
-                      </td>
-                      <td>
-                        <span className="tag-badge">{lk.family}</span>
-                      </td>
-                      <td>{lk.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="panel-card">
-            <div className="card-header">
-              <h3>
-                <ShieldAlert size={16} className="neg-text" /> 废卡机制互斥规则 (选 A 后绝对不能拿 B)
-              </h3>
-            </div>
-            <div className="conflicts-cards-list">
-              {db.mechanicPairs.conflicts.map((conf, idx) => (
-                <div key={idx} className="conflict-rule-card">
-                  <div className="conflict-rule-head">
-                    <strong className="neg-text">核心锁定卡：【{conf.aName}】</strong>
-                    <span className="tag-badge warn">{conf.rule}</span>
-                  </div>
-                  <div className="conflict-rule-reason">{conf.reason}</div>
-                  <div className="conflict-targets-wrap">
-                    <span>导致完全失效或严重冲突的强化：</span>
-                    <div className="conflict-tags">
-                      {conf.bs.map((b) => (
-                        <span key={b.id} className="conflict-pill">
-                          {b.name}
-                        </span>
-                      ))}
+          <div className="aug-stack">
+            {coreAugs.length === 0 && <div className="empty-state">这个英雄还没有足够样本的海克斯记录</div>}
+            {coreAugs.map((row, i) => {
+              const t = getRowTierMeta(row.hex_score, row.games);
+              return (
+                <div key={row.augment_id} className={`aug-tile ${rarityClass(row.rarity)}`}>
+                  <div className="aug-t-main">
+                    <div className="aug-t-name">{row.augment_name}</div>
+                    <div className="aug-t-note">
+                      {row.rarity} · 胜率 {pct(row.win_rate)} · {compactCount(row.games)}场
                     </div>
                   </div>
+                  <div className="aug-t-right">
+                    <div className={`aug-t-delta ${row.delta_win_rate >= 0 ? "pos-text" : "neg-text"}`}>
+                      {signedPct(row.delta_win_rate)}
+                    </div>
+                    <div className="aug-t-rank">
+                      #{i + 1} · {t.label} {row.hex_score.toFixed(1)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="glass-card">
+          <div className="gc-head">
+            <span className="gc-title">主流公式出装</span>
+            <span className="gc-sub">{formula?.label || "暂无出装数据"}</span>
+          </div>
+          <div className="skill-pill-row">
+            <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>技能加点</span>
+            {skill?.order ? (
+              <div className="skill-keys">
+                <span className="kcap main">{skill.order[0]}</span>
+                <span>›</span>
+                <span className="kcap">{skill.order[1]}</span>
+                <span style={{ marginLeft: 4 }}>胜率 {pct(skill.win_rate)}</span>
+              </div>
+            ) : (
+              <span className="muted">—</span>
+            )}
+          </div>
+          {buildItems.length > 0 ? (
+            <div className="build-grid-6">
+              {buildItems.map((it) => (
+                <div key={it.id} className="b-item-card" title={it.name}>
+                  <img src={getItemIconUrl(it.id)} onError={imgFallback()} alt="" loading="lazy" />
+                  <span className="b-item-name">{it.name}</span>
+                  {it.winRate != null && <span className="b-item-sub">{pct(it.winRate)}</span>}
                 </div>
               ))}
             </div>
+          ) : (
+            <div className="empty-state">暂无出装数据</div>
+          )}
+          <button className="btn primary" onClick={() => onOpenDetail(hero.hero)}>
+            查看完整深度构筑 <ArrowRight size={14} />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+};
+
+const AugmentSpotlight: React.FC<{ db: LoadedHexBoxDatabase; augment: AugmentCatalogEntry }> = ({ db, augment }) => {
+  const tier = getRowTierMeta(augment.hex_score, augment.games);
+  const shifts = db.stageShifts[augment.augment_name] || {};
+  const links = db.mechanicPairs.links.filter(
+    (l) => l.aName === augment.augment_name || l.bName === augment.augment_name
+  );
+  const conflicts = db.mechanicPairs.conflicts.filter(
+    (c) => c.aName === augment.augment_name || c.bs.some((b) => b.name === augment.augment_name)
+  );
+  const bestHeroes = useMemo(() => {
+    const rows: Array<{ hero: string; id: string; key?: string; score: number; wr: number; games: number }> = [];
+    for (const c of db.champions) {
+      const row = (db.heroAugmentStats[c.hero] || []).find((r) => r.augment_name === augment.augment_name);
+      if (row && row.games >= MIN_GAMES) {
+        rows.push({ hero: c.hero, id: c.id, key: c.ddragon_key, score: row.hex_score, wr: row.win_rate, games: row.games });
+      }
+    }
+    return rows.sort((a, b) => b.score - a.score).slice(0, 6);
+  }, [db.champions, db.heroAugmentStats, augment.augment_name]);
+
+  return (
+    <>
+      <div className="glass-card">
+        <div className="gc-head">
+          <div className="row">
+            <span className={`rarity-gem ${rarityClass(augment.rarity)}`} />
+            <span className="page-title" style={{ fontSize: 22 }}>
+              {augment.augment_name}
+            </span>
+            <span className="tag">{augment.rarity}</span>
+            <span className="tier-pill" style={{ background: tier.bg, color: tier.color }}>
+              {tier.tier === "insufficient" ? tier.label : `${tier.label} · ${augment.hex_score.toFixed(1)}`}
+            </span>
+          </div>
+          <span className="gc-sub">{augment.english_name}</span>
+        </div>
+        {augment.description && <div className="spot-desc">{augment.description}</div>}
+        <div className="stat-grid-4">
+          <div className="stat-cell">
+            <span className="stat-lbl">全局胜率</span>
+            <span className="stat-val">{augment.games > 0 ? pct(augment.win_rate) : "—"}</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-lbl">选取率</span>
+            <span className="stat-val">{pct(augment.pick_rate, 2)}</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-lbl">样本场次</span>
+            <span className="stat-val">{compactCount(augment.games)}</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-lbl">各轮参考（16.21 全局）</span>
+            <span className="stat-val" style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>
+              {[1, 2, 3, 4]
+                .filter((s) => shifts[s] !== undefined)
+                .map((s) => `R${s} ${signedPct(shifts[s])}`)
+                .join(" · ") || "—"}
+            </span>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* SubTab 4: Augment Stage Rarity Probabilities */}
-      {subTab === "rarity" && (
-        <div className="panel-card">
-          <div className="card-header">
-            <h3>
-              <Percent size={16} className="gold-text" /> 各回合阶段海克斯品阶刷新概率分布
-            </h3>
+      <div className="bento-sub-grid">
+        <div className="glass-card">
+          <div className="gc-head">
+            <span className="gc-title">最适配英雄</span>
+            <span className="gc-sub">按英雄专属评分</span>
           </div>
-          <div className="rarity-stages-grid">
-            {(db.augmentRarity?.stages || []).map((st: any) => (
-              <div key={st.stage} className="rarity-stage-card">
-                <h4>
-                  第 {st.stage} 轮强化选择{" "}
-                  <span className="card-sub">
-                    (样本 {Number(st.totalGames || 0).toLocaleString()} 次)
-                  </span>
-                </h4>
-                <div className="rarity-bars">
-                  {(st.rarities || []).map((r: any) => (
-                    <div key={r.rarity} className="rarity-bar-row">
-                      <div className="rarity-bar-head">
-                        <strong>{r.rarity}阶强化</strong>
-                        <span>
-                          概率 <strong>{(Number(r.probability || 0) * 100).toFixed(2)}%</strong> ·
-                          单池共 {r.availableAugmentCount} 张卡 · 单卡命中率{" "}
-                          {((Number(r.singleCardReachProbability || 0)) * 100).toFixed(2)}%
-                        </span>
-                      </div>
-                      <div className="winrate-progress-track">
-                        <div
-                          className="winrate-fill ally"
-                          style={{
-                            width: `${Math.min(100, Number(r.probability || 0) * 100)}%`,
-                          }}
-                        />
-                      </div>
+          <div className="aug-stack">
+            {bestHeroes.length === 0 && <div className="empty-state">没有英雄达到样本门槛</div>}
+            {bestHeroes.map((h) => {
+              const icon = iconSources(h.id, h.key);
+              return (
+                <div key={h.id} className="aug-tile">
+                  <div className="row" style={{ flexWrap: "nowrap", minWidth: 0 }}>
+                    <img className="icon-img hero-avatar-sm" src={icon.src} onError={icon.onError} alt="" />
+                    <div className="aug-t-main">
+                      <div className="aug-t-name">{h.hero}</div>
+                      <div className="aug-t-note">{compactCount(h.games)}场</div>
                     </div>
-                  ))}
+                  </div>
+                  <div className="aug-t-right">
+                    <div className="aug-t-delta">{pct(h.wr)}</div>
+                    <div className="aug-t-rank">评分 {h.score.toFixed(1)}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+        </div>
+        <div className="glass-card">
+          <div className="gc-head">
+            <span className="gc-title">机制联动与冲突</span>
+            <span className="gc-sub">
+              {links.length} 联动 · {conflicts.length} 冲突
+            </span>
+          </div>
+          {links.length + conflicts.length === 0 && <div className="empty-state">暂无已整理的联动或冲突</div>}
+          {links.slice(0, 5).map((l, i) => (
+            <div key={`l-${i}`} className="alert-box ok">
+              <Flame size={13} />
+              <span>
+                【{l.aName === augment.augment_name ? l.bName : l.aName}】{l.family} · {l.reason}
+              </span>
+            </div>
+          ))}
+          {conflicts.slice(0, 4).map((c, i) => (
+            <div key={`c-${i}`} className="alert-box warn">
+              <ShieldAlert size={13} />
+              <span>
+                {c.rule} · {c.reason}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};
+
+const DataSourceCard: React.FC<{ db: LoadedHexBoxDatabase; totalGames: number }> = ({ db, totalGames }) => {
+  const stages = (db.augmentRarity?.stages || []) as Array<{
+    stage: number;
+    rarities?: Array<{ rarity: string; probability?: number }>;
+  }>;
+  return (
+    <div className="glass-card tight">
+      <div className="gc-head">
+        <span className="gc-title">数据口径</span>
+        <span className="gc-sub">
+          Patch {db.patch} · 更新 {db.reportDate}
+        </span>
+      </div>
+      <div className="kpi-strip">
+        <span>
+          英雄 <strong>{db.champions.length}</strong>
+        </span>
+        <span>
+          海克斯 <strong>{db.augments.length}</strong>
+        </span>
+        <span>
+          英雄场次合计 <strong>{compactCount(totalGames)}</strong>
+        </span>
+        {db.dataAttribution && <span>{db.dataAttribution}</span>}
+      </div>
+      {stages.length > 0 && (
+        <div className="kpi-strip">
+          {stages.map((st) => (
+            <span key={st.stage}>
+              R{st.stage}{" "}
+              {(st.rarities || [])
+                .map((r) => `${r.rarity} ${pct(Number(r.probability || 0), 0)}`)
+                .join(" / ")}
+            </span>
+          ))}
         </div>
       )}
     </div>

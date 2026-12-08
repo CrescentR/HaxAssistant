@@ -36,6 +36,10 @@ pub struct AppSettings {
     pub augment_value_mode: String,
     #[serde(default)]
     pub data_sync_url: String,
+    /// Optional manual League/WeGame install directory override (e.g. `D:\WeGameApps\英雄联盟`)
+    /// used when elevated UAC processes hide their command line.
+    #[serde(default)]
+    pub lcu_install_dir: String,
     #[serde(default)]
     pub allow_non_lol_foreground: bool,
     pub overlay_opacity: u8,
@@ -114,6 +118,7 @@ impl Default for AppSettings {
             auto_apply_summoner_spells: false,
             augment_value_mode: default_augment_value_mode(),
             data_sync_url: String::new(),
+            lcu_install_dir: String::new(),
             allow_non_lol_foreground: false,
             overlay_opacity: 95,
             overlay_zoom: 100,
@@ -130,6 +135,8 @@ pub struct ChampionSummary {
     #[serde(default)]
     pub id: String,
     pub hero: String,
+    #[serde(default)]
+    pub ddragon_key: Option<String>,
     #[serde(default)]
     pub full_name: Option<String>,
     #[serde(default)]
@@ -479,6 +486,31 @@ pub struct LiveGameSnapshot {
     /// Summoner name of the active player as reported by liveclientdata.
     #[serde(default)]
     pub active_summoner_name: String,
+    /// Active player's current champion level (1..=18).
+    #[serde(default)]
+    pub champion_level: u8,
+    /// Active player's current [Q, W, E, R] ability ranks.
+    #[serde(default)]
+    pub skill_levels: [u8; 4],
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AugmentOfferRound {
+    pub stage: u8,
+    #[serde(default)]
+    pub candidates: Vec<String>,
+    #[serde(default)]
+    pub picked: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -487,16 +519,30 @@ pub struct OverlayStatePayload {
     pub hero_name: String,
     pub phase: String,
     #[serde(default)]
+    pub game_id: Option<String>,
+    #[serde(default)]
     pub live_game_ready: bool,
     pub stage: u8,
     pub candidate_augments: Vec<String>,
     pub confirmed_augments: Vec<String>,
+    #[serde(default)]
+    pub card_rects: Vec<ScreenRect>,
+    #[serde(default)]
+    pub round_offers: Vec<AugmentOfferRound>,
     pub ally_team: Vec<String>,
     pub enemy_team: Vec<String>,
     pub bench_pool: Vec<String>,
     pub current_gold: f64,
     #[serde(default)]
     pub owned_item_ids: Vec<u32>,
+    #[serde(default)]
+    pub champion_level: u8,
+    #[serde(default)]
+    pub skill_levels: [u8; 4],
+    #[serde(default)]
+    pub next_skill_point: Option<String>,
+    #[serde(default)]
+    pub unspent_skill_points: u8,
     pub is_dead: bool,
     pub lcu: LcuStatus,
     pub live_players: Vec<LivePlayerScore>,
@@ -509,15 +555,22 @@ impl Default for OverlayStatePayload {
         Self {
             hero_name: String::new(),
             phase: "Disconnected".to_string(),
+            game_id: None,
             live_game_ready: false,
             stage: 1,
             candidate_augments: Vec::new(),
             confirmed_augments: Vec::new(),
+            card_rects: Vec::new(),
+            round_offers: Vec::new(),
             ally_team: Vec::new(),
             enemy_team: Vec::new(),
             bench_pool: Vec::new(),
             current_gold: 0.0,
             owned_item_ids: Vec::new(),
+            champion_level: 0,
+            skill_levels: [0; 4],
+            next_skill_point: None,
+            unspent_skill_points: 0,
             is_dead: false,
             lcu: LcuStatus {
                 client_running: false,
@@ -536,7 +589,46 @@ impl Default for OverlayStatePayload {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchParticipantSummary {
+    pub puuid: String,
+    pub summoner_name: String,
+    pub champion_id: u32,
+    pub hero_name: String,
+    pub team_id: u32,
+    pub win: bool,
+    pub kills: u32,
+    pub deaths: u32,
+    pub assists: u32,
+    pub damage: u64,
+    pub damage_taken: u64,
+    pub heal: u64,
+    #[serde(default)]
+    pub gold_earned: u64,
+    #[serde(default)]
+    pub cs: u32,
+    #[serde(default)]
+    pub items: Vec<u32>,
+    #[serde(default)]
+    pub augments: Vec<String>,
+    #[serde(default)]
+    pub damage_share: Option<f64>,
+    #[serde(default)]
+    pub taken_share: Option<f64>,
+    #[serde(default)]
+    pub gold_share: Option<f64>,
+    #[serde(default)]
+    pub kill_participation: Option<f64>,
+    #[serde(default)]
+    pub match_score: Option<f64>,
+    #[serde(default)]
+    pub hex_score: Option<f64>,
+    #[serde(default)]
+    pub is_me: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchHistoryEntry {
     pub game_id: String,
@@ -552,6 +644,10 @@ pub struct MatchHistoryEntry {
     pub damage_taken: u64,
     #[serde(default)]
     pub heal: u64,
+    #[serde(default)]
+    pub gold_earned: u64,
+    #[serde(default)]
+    pub cs: u32,
     /// Final inventory item ids (empty slots omitted).
     #[serde(default)]
     pub items: Vec<u32>,
@@ -567,6 +663,34 @@ pub struct MatchHistoryEntry {
     pub game_creation: u64,
     /// Empty when the source did not report a creation time.
     pub time_ago: String,
+    #[serde(default)]
+    pub team_id: u32,
+    #[serde(default)]
+    pub early_surrender: bool,
+    #[serde(default)]
+    pub is_remake: bool,
+    #[serde(default)]
+    pub team_total_kills: u32,
+    #[serde(default)]
+    pub team_total_damage: u64,
+    #[serde(default)]
+    pub team_total_damage_taken: u64,
+    #[serde(default)]
+    pub team_total_gold: u64,
+    #[serde(default)]
+    pub damage_share: Option<f64>,
+    #[serde(default)]
+    pub taken_share: Option<f64>,
+    #[serde(default)]
+    pub gold_share: Option<f64>,
+    #[serde(default)]
+    pub kill_participation: Option<f64>,
+    /// Deterministic local match performance score (0..100) computed from real
+    /// team shares & KDA; `None` for remakes or single-player summary rows.
+    #[serde(default)]
+    pub match_score: Option<f64>,
+    #[serde(default)]
+    pub participants: Vec<MatchParticipantSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -738,6 +862,8 @@ pub struct PostgameReview {
     pub core_items_total: u32,
     pub missing_core_items: Vec<String>,
     pub summary: Vec<String>,
+    #[serde(default)]
+    pub offer_rounds: Vec<AugmentOfferRound>,
 }
 
 // ---------------------------------------------------------------------------
@@ -930,6 +1056,13 @@ pub struct GamePlayerIntel {
     pub marker: Option<PlayerMarker>,
     pub encounter_count: usize,
     pub source: String,
+    #[serde(default)]
+    pub premade_group_id: Option<u32>,
+    #[serde(default)]
+    pub premade_label: Option<String>,
+    /// `lobby` (direct LCU lobby/party confirmation) or `co_occurrence` (real recent same-team history).
+    #[serde(default)]
+    pub premade_source: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

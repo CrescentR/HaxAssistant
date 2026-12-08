@@ -16,12 +16,12 @@ pub const ZOOM_STEP: i32 = 5;
 
 /// (window label, base width, base height) at 100 % zoom; mirrors `tauri.conf.json`.
 pub const OVERLAYS: [(&str, f64, f64); 6] = [
-    ("augment-overlay", 980.0, 340.0),
-    ("formula-item-overlay", 460.0, 280.0),
+    ("augment-overlay", 980.0, 320.0),
+    ("formula-item-overlay", 420.0, 420.0),
     ("champ-select-overlay", 420.0, 540.0),
     ("player-scores-overlay", 640.0, 240.0),
-    ("death-hint-overlay", 380.0, 140.0),
-    (LAUNCHER_LABEL, 44.0, 44.0),
+    ("death-hint-overlay", 460.0, 104.0),
+    (LAUNCHER_LABEL, 52.0, 52.0),
 ];
 
 /// The small in-game button that opens the shopping panel. Its window is the
@@ -159,9 +159,64 @@ fn launcher_default(win: &WebviewWindow) -> Option<PhysicalPosition<i32>> {
     ))
 }
 
-/// Move an overlay to its default spot: centred, or the launcher's corner.
+/// Default top-right placement for the tactical formula item panel (clear of the minimap).
+fn formula_item_default(win: &WebviewWindow) -> Option<PhysicalPosition<i32>> {
+    let monitor = win.primary_monitor().ok().flatten()?;
+    let origin = monitor.position();
+    let screen = monitor.size();
+    let size = win.outer_size().ok()?;
+    let margin = (20.0 * monitor.scale_factor()).round() as i32;
+    let top_offset = (64.0 * monitor.scale_factor()).round() as i32;
+    Some(PhysicalPosition::new(
+        origin.x + screen.width as i32 - size.width as i32 - margin,
+        origin.y + top_offset,
+    ))
+}
+
+/// Default top-center placement for the compact death/shop hint capsule.
+fn death_hint_default(win: &WebviewWindow) -> Option<PhysicalPosition<i32>> {
+    let monitor = win.primary_monitor().ok().flatten()?;
+    let origin = monitor.position();
+    let screen = monitor.size();
+    let size = win.outer_size().ok()?;
+    let top_offset = (18.0 * monitor.scale_factor()).round() as i32;
+    Some(PhysicalPosition::new(
+        origin.x + (screen.width as i32 - size.width as i32) / 2,
+        origin.y + top_offset,
+    ))
+}
+
+/// Position the augment overlay directly above the 3 or 4 OCR-detected card rects unless the user pinned it.
+pub fn position_augment_above_cards(
+    app: &AppHandle,
+    store: &OverlayLayoutStore,
+    card_rects: &[shared_types::ScreenRect],
+) {
+    if !(3..=4).contains(&card_rects.len()) || store.get("augment-overlay").is_some() {
+        return;
+    }
+    let Some(win) = app.get_webview_window("augment-overlay") else {
+        return;
+    };
+    let min_x = card_rects.iter().map(|r| r.x).min().unwrap_or(0);
+    let max_x = card_rects.iter().map(|r| r.x + r.width).max().unwrap_or(0);
+    let min_y = card_rects.iter().map(|r| r.y).min().unwrap_or(0);
+    let Ok(size) = win.outer_size() else { return };
+    let center_x = (min_x + max_x) / 2;
+    let x = (center_x - size.width as i32 / 2).max(8);
+    let y = (min_y - size.height as i32 - 10).max(8);
+    let _ = win.set_position(PhysicalPosition::new(x, y));
+}
+
+/// Move an overlay to its default spot: centred, or the launcher/item/shop-hint corner.
 fn place_default(label: &str, win: &WebviewWindow) {
-    match (label == LAUNCHER_LABEL).then(|| launcher_default(win)).flatten() {
+    let target = match label {
+        LAUNCHER_LABEL => launcher_default(win),
+        "formula-item-overlay" => formula_item_default(win),
+        "death-hint-overlay" => death_hint_default(win),
+        _ => None,
+    };
+    match target {
         Some(pos) => {
             let _ = win.set_position(pos);
         }
@@ -178,7 +233,9 @@ pub fn restore_positions(app: &AppHandle, store: &OverlayLayoutStore) {
             Some(pos) if is_on_screen(&win, pos) => {
                 let _ = win.set_position(PhysicalPosition::new(pos.x, pos.y));
             }
-            _ if label == LAUNCHER_LABEL => place_default(label, &win),
+            _ if matches!(label, LAUNCHER_LABEL | "formula-item-overlay" | "death-hint-overlay") => {
+                place_default(label, &win);
+            }
             _ => {}
         }
     }

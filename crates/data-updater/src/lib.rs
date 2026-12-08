@@ -23,6 +23,7 @@ pub const USER_PRIVATE_FILES: &[&str] = &[
     "player_markers.json",
     "player_encounters.json",
     "augment_offer_stats.json",
+    "match_offer_logs.json",
 ];
 
 pub fn is_user_private_file(name: &str) -> bool {

@@ -96,7 +96,7 @@ class AutoWatcher:
     def observe(self, cycle_result: Dict[str, Any]) -> Dict[str, Any]:
         matches = cycle_result.get("ocr_matches", [])
         names = tuple(m.get("match_name") or "" for m in matches)
-        all_matched = len(names) == 3 and all(bool(n) for n in names)
+        all_matched = len(names) in (3, 4) and all(bool(n) for n in names)
 
         if not all_matched:
             self.failures += 1
@@ -180,9 +180,46 @@ def mss_shot_to_image(shot: Any) -> Image.Image:
     return Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
 
 
+_WIN_DPI_INITIALIZED = False
+
+
+def ensure_windows_dpi_aware() -> None:
+    """Enable Per-Monitor V2 DPI awareness on Windows so Win32 rects match mss physical pixels."""
+    global _WIN_DPI_INITIALIZED
+    if _WIN_DPI_INITIALIZED or sys.platform != "win32":
+        return
+    _WIN_DPI_INITIALIZED = True
+    try:
+        import ctypes
+
+        # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (HANDLE)(-4)
+        user32 = ctypes.windll.user32
+        if hasattr(user32, "SetProcessDpiAwarenessContext"):
+            if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+                return
+    except Exception:
+        pass
+    try:
+        import ctypes
+
+        shcore = ctypes.windll.shcore
+        if hasattr(shcore, "SetProcessDpiAwareness"):
+            shcore.SetProcessDpiAwareness(2)
+            return
+    except Exception:
+        pass
+    try:
+        import ctypes
+
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+
 def foreground_client_region() -> Optional[Dict[str, int]]:
     if sys.platform != "win32":
         return None
+    ensure_windows_dpi_aware()
     import ctypes
     from ctypes import wintypes
 
@@ -190,6 +227,8 @@ def foreground_client_region() -> Optional[Dict[str, int]]:
     user32.GetForegroundWindow.restype = wintypes.HWND
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
+        return None
+    if hasattr(user32, "IsIconic") and user32.IsIconic(wintypes.HWND(hwnd)):
         return None
     rect = wintypes.RECT()
     origin = wintypes.POINT(0, 0)
@@ -208,6 +247,7 @@ def capture_screen_image(
     preset_key: Optional[str] = None,
     foreground_client: bool = False,
 ) -> Tuple[Image.Image, Dict[str, Any]]:
+    ensure_windows_dpi_aware()
     import mss
 
     with mss.mss() as sct:
@@ -260,14 +300,24 @@ def normalize_ocr_text(text: str) -> str:
     return cleaned.lower()
 
 
+_DICT_CACHE: Optional[Tuple[Tuple[str, float, float], List[Dict[str, Any]], Dict[str, str]]] = None
+
+
 def load_augment_dictionary() -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
+    global _DICT_CACHE
     data_dir = resources_data_dir()
     aug_path = data_dir / "augments_full.json"
     if not aug_path.exists():
         aug_path = data_dir / "augments.json"
-    augments = json.loads(aug_path.read_text(encoding="utf-8"))
-
     alias_path = data_dir / "augment_aliases.json"
+
+    aug_mtime = aug_path.stat().st_mtime if aug_path.exists() else 0.0
+    alias_mtime = alias_path.stat().st_mtime if alias_path.exists() else 0.0
+    cache_key = (str(aug_path), aug_mtime, alias_mtime)
+    if _DICT_CACHE is not None and _DICT_CACHE[0] == cache_key:
+        return _DICT_CACHE[1], _DICT_CACHE[2]
+
+    augments = json.loads(aug_path.read_text(encoding="utf-8"))
     raw_aliases = json.loads(alias_path.read_text(encoding="utf-8")) if alias_path.exists() else {}
     alias_map: Dict[str, str] = {}
     for k, v in raw_aliases.items():
@@ -283,6 +333,7 @@ def load_augment_dictionary() -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
         if en:
             alias_map[normalize_ocr_text(en)] = name
 
+    _DICT_CACHE = (cache_key, augments, alias_map)
     return augments, alias_map
 
 
@@ -290,8 +341,12 @@ def match_ocr_texts(ocr_results: Sequence[Dict[str, Any]]) -> List[Dict[str, Any
     from rapidfuzz import fuzz, process
 
     augments, alias_map = load_augment_dictionary()
-    canonical_names = [a.get("augment_name") or a.get("name") for a in augments if a.get("augment_name") or a.get("name")]
-    norm_to_canonical = {normalize_ocr_text(n): n for n in canonical_names}
+    fuzzy_lookup: Dict[str, str] = dict(alias_map)
+    for a in augments:
+        name = a.get("augment_name") or a.get("name")
+        if name:
+            fuzzy_lookup[normalize_ocr_text(name)] = name
+    fuzzy_keys = [k for k in fuzzy_lookup.keys() if k]
 
     matched: List[Dict[str, Any]] = []
     for slot_idx, item in enumerate(ocr_results, 1):
@@ -307,10 +362,10 @@ def match_ocr_texts(ocr_results: Sequence[Dict[str, Any]]) -> List[Dict[str, Any
             match_name = alias_map[norm]
             match_type = "exact" if raw_text == match_name else "alias"
             confidence = max(0.88, ocr_score)
-        elif norm and norm_to_canonical:
-            best = process.extractOne(norm, list(norm_to_canonical.keys()), scorer=fuzz.WRatio)
+        elif norm and fuzzy_keys:
+            best = process.extractOne(norm, fuzzy_keys, scorer=fuzz.WRatio)
             if best and best[1] >= 72.0:
-                match_name = norm_to_canonical[best[0]]
+                match_name = fuzzy_lookup[best[0]]
                 match_type = "fuzzy"
                 confidence = round((best[1] / 100.0) * max(0.75, ocr_score), 4)
 

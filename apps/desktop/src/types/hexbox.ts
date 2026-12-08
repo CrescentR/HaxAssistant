@@ -1,5 +1,8 @@
+/** v2 themes. Legacy values: "light" → frost, "dark" → prism-dark. */
+export type ThemeKey = "frost" | "prism-dark" | "jade";
+
 export interface AppSettings {
-  appearance_mode: "dark" | "light";
+  appearance_mode: ThemeKey | "dark" | "light" | string;
   augment_hotkey: string;
   item_overlay_hotkey: string;
   auto_show_overlay: boolean;
@@ -20,6 +23,8 @@ export interface AppSettings {
   auto_apply_summoner_spells: boolean;
   augment_value_mode: "balanced" | "winrate" | "highroll" | "stable" | string;
   data_sync_url: string;
+  /** Optional manual League/WeGame install directory override for elevated UAC environments. */
+  lcu_install_dir?: string;
   allow_non_lol_foreground: boolean;
   overlay_opacity: number;
   overlay_zoom: number;
@@ -72,6 +77,22 @@ export interface ChampionSummary {
   avg_damage_taken?: number;
   avg_heal_shield?: number;
   avg_cc_time?: number;
+  /** Data Dragon champion key, e.g. "Yasuo", "Kindred". Optional: filled by the backend when known. */
+  ddragon_key?: string;
+}
+
+/** One augment round: the three cards offered and the one picked (when recorded). */
+export interface RoundOffer {
+  stage: number;
+  candidates: string[];
+  picked?: string | null;
+}
+
+export interface ScreenRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface AugmentCatalogEntry {
@@ -265,6 +286,7 @@ export interface ShopHintVisibility {
 export interface OverlayStatePayload {
   heroName: string;
   phase: string;
+  gameId?: string | null;
   liveGameReady: boolean;
   stage: number;
   candidateAugments: string[];
@@ -274,18 +296,52 @@ export interface OverlayStatePayload {
   benchPool: string[];
   currentGold: number;
   ownedItemIds?: number[];
+  championLevel?: number;
+  skillLevels?: number[];
+  nextSkillPoint?: string | null;
+  unspentSkillPoints?: number;
   isDead: boolean;
   lcu: LcuStatus;
   livePlayers: LivePlayerScore[];
   ocrStatus: string | null;
   ocrMs: number | null;
+  /** Screen rects of the three in-game augment cards, left to right (optional). */
+  cardRects?: ScreenRect[];
+  /** Offers recorded during the current game (optional). */
+  roundOffers?: RoundOffer[];
+}
+
+export interface MatchParticipantSummary {
+  puuid: string;
+  summonerName: string;
+  championId: number;
+  heroName: string;
+  teamId: number;
+  win: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+  damage: number;
+  damageTaken: number;
+  heal: number;
+  goldEarned?: number;
+  cs?: number;
+  items?: number[];
+  augments?: string[];
+  damageShare?: number | null;
+  takenShare?: number | null;
+  goldShare?: number | null;
+  killParticipation?: number | null;
+  matchScore?: number | null;
+  hexScore?: number | null;
+  isMe?: boolean;
 }
 
 export interface MatchHistoryEntry {
   gameId: string;
   championId: number;
   heroName: string;
-  result: "WIN" | "LOSS" | string;
+  result: "WIN" | "LOSS" | "REMAKE" | string;
   kills: number;
   deaths: number;
   assists: number;
@@ -293,6 +349,8 @@ export interface MatchHistoryEntry {
   damage: number;
   damageTaken?: number;
   heal?: number;
+  goldEarned?: number;
+  cs?: number;
   /** Final inventory item ids. */
   items?: number[];
   durationSecs: number;
@@ -305,6 +363,20 @@ export interface MatchHistoryEntry {
   gameCreation: number;
   /** Empty when the source did not report a creation time. */
   timeAgo: string;
+  teamId?: number;
+  earlySurrender?: boolean;
+  isRemake?: boolean;
+  teamTotalKills?: number;
+  teamTotalDamage?: number;
+  teamTotalDamageTaken?: number;
+  teamTotalGold?: number;
+  damageShare?: number | null;
+  takenShare?: number | null;
+  goldShare?: number | null;
+  killParticipation?: number | null;
+  /** Local performance score (0..100) computed from real team shares & KDA. */
+  matchScore?: number | null;
+  participants?: MatchParticipantSummary[];
 }
 
 export interface MatchHistoryResponse {
@@ -330,7 +402,7 @@ export interface RuntimeSummary {
 export interface ItemPlanStep {
   itemId: string;
   itemName: string;
-  kind: "starter" | "core" | "counter" | string;
+  kind: "starter" | "core" | "counter" | "augment" | string;
   totalCost: number;
   /** Gold still needed after crediting owned components. */
   remainingCost: number;
@@ -393,6 +465,8 @@ export interface PostgameReview {
   coreItemsTotal: number;
   missingCoreItems: string[];
   summary: string[];
+  /** Recorded three-choice offers for this game (optional; absent for old matches). */
+  offerRounds?: RoundOffer[];
 }
 
 export interface AssetSyncStatus {
@@ -508,6 +582,9 @@ export interface GamePlayerIntel {
   marker: PlayerMarker | null;
   encounterCount: number;
   source: string;
+  premadeGroupId?: number | null;
+  premadeLabel?: string | null;
+  premadeSource?: "lobby" | "co_occurrence" | string | null;
 }
 
 export interface IntelCacheStatus {

@@ -1,7 +1,7 @@
 pub mod ocr_worker;
 pub mod player_store;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,18 +12,21 @@ use anyhow::{anyhow, Result};
 use data_runtime::Dataset;
 use data_updater::{inspect_asset_status, verify_manifest, ManifestReport};
 use lcu_client::sgp::{ocr_lang_from_locale, parse_sgp_match_history};
-use lcu_client::{discover_lockfile, parse_match_history, LcuClient};
+use lcu_client::{
+    discover_lockfile, enrich_match_from_lcu_detail, extract_gameflow_game_id,
+    extract_lobby_party_puuids, parse_match_history, LcuClient,
+};
 use ocr_worker::{cleanup_ocr_cache as cleanup_ocr_cache_files, OcrLauncher, PersistentOcrWorker};
 use player_store::PlayerStore;
 use serde_json::{json, Value};
 use shared_types::{
-    AppSettings, ArurfRecommendation, AssetSyncResult, AssetSyncStatus, AugmentOfferStatsReport,
-    AugmentRecommendationCard, BenchGrabStatus, DataUpdateOutcome, EnemyCounterAnalysis,
-    GamePlayerIntel, IntelCacheStatus, ItemPlan, ItemSetSyncResult, LcuStatus, LeagueWindowMode,
-    LineupEvaluation, LiveGameSnapshot, MatchHistoryEntry, MatchHistoryResponse,
-    OcrCacheCleanupReport, OverlayStatePayload, PlayerEncounterRecord, PlayerEncounterSummary,
-    PlayerLibraryBundle, PlayerMarker, PlayerProfile, PlayerSearchResult, PostgameReview,
-    RunePagePlan, RuntimeSummary, SummonerSpellSnapshot,
+    AppSettings, ArurfRecommendation, AssetSyncResult, AssetSyncStatus, AugmentOfferRound,
+    AugmentOfferStatsReport, AugmentRecommendationCard, BenchGrabStatus, DataUpdateOutcome,
+    EnemyCounterAnalysis, GamePlayerIntel, IntelCacheStatus, ItemPlan, ItemSetSyncResult,
+    LcuStatus, LeagueWindowMode, LineupEvaluation, LiveGameSnapshot, MatchHistoryEntry,
+    MatchHistoryResponse, OcrCacheCleanupReport, OverlayStatePayload, PlayerEncounterRecord,
+    PlayerEncounterSummary, PlayerLibraryBundle, PlayerMarker, PlayerProfile, PlayerSearchResult,
+    PostgameReview, RunePagePlan, RuntimeSummary, ScreenRect, SummonerSpellSnapshot,
 };
 
 const INTEL_CACHE_TTL_SECS: u64 = 300;
@@ -31,6 +34,8 @@ const INTEL_CACHE_TTL_SECS: u64 = 300;
 #[derive(Debug, Clone)]
 struct CachedIntelEntry {
     intel: GamePlayerIntel,
+    /// Historical `game_id -> same-team participant PUUIDs` for real premade detection.
+    same_team_peers_by_game: HashMap<String, Vec<String>>,
     fetched_at_epoch: u64,
 }
 
@@ -60,6 +65,12 @@ pub struct HexBoxCore {
     /// until the gameflow session has been checked this phase.
     champ_select_is_aram: Mutex<Option<bool>>,
     last_recorded_live_key: Mutex<Option<String>>,
+    /// Timestamp when the current active match began (used to key persisted offer logs).
+    active_match_started_epoch: Mutex<Option<u64>>,
+    /// Exact Riot `gameId` of the active match from `/lol-gameflow/v1/session` (MatchReceipt).
+    active_game_id: Mutex<Option<String>>,
+    /// Client-native augment ID -> localized name table from `/lol-game-data/assets/v1/cherry-augments.json`.
+    lcu_cherry_augments: RwLock<HashMap<u32, String>>,
     intel_cache: RwLock<HashMap<String, CachedIntelEntry>>,
     last_intel_refresh_epoch: RwLock<Option<u64>>,
     data_sync_in_flight: AtomicBool,
@@ -183,6 +194,10 @@ impl HexBoxCore {
         let dataset = Dataset::load_from_root(root)?;
         let data_dir = dataset.data_dir.clone();
         let settings = load_settings_file(&data_dir);
+        lcu_client::set_lcu_install_dir_override(
+            (!settings.lcu_install_dir.trim().is_empty())
+                .then(|| PathBuf::from(settings.lcu_install_dir.trim())),
+        );
         let launcher = resolve_ocr_launcher(resource_root);
         let bundled_models = resolve_model_dir(resource_root);
         let model_dir = if root != resource_root && env_path("ARAM_ASSISTANT_OCR_MODEL_DIR").is_none() {
@@ -216,6 +231,9 @@ impl HexBoxCore {
             last_auto_spell_champ_id: Mutex::new(None),
             champ_select_is_aram: Mutex::new(None),
             last_recorded_live_key: Mutex::new(None),
+            active_match_started_epoch: Mutex::new(None),
+            active_game_id: Mutex::new(None),
+            lcu_cherry_augments: RwLock::new(HashMap::new()),
             intel_cache: RwLock::new(HashMap::new()),
             last_intel_refresh_epoch: RwLock::new(None),
             data_sync_in_flight: AtomicBool::new(false),
@@ -267,6 +285,10 @@ impl HexBoxCore {
         // the migration (e.g. a stale frontend copy); its auto-grab `true` is
         // the old default, not a choice, so it must not re-enable auto-grab.
         next.migrate_legacy();
+        lcu_client::set_lcu_install_dir_override(
+            (!next.lcu_install_dir.trim().is_empty())
+                .then(|| PathBuf::from(next.lcu_install_dir.trim())),
+        );
         if let Ok(mut guard) = self.settings.write() {
             *guard = next.clone();
         }
@@ -310,18 +332,39 @@ impl HexBoxCore {
 
     pub fn champion_id_by_name(&self, name: &str) -> Option<u32> {
         let ds = self.dataset();
-        ds.champions
-            .iter()
-            .find(|c| c.hero == name || c.id == name)
+        ds.find_champion(name)
             .and_then(|c| c.id.parse::<u32>().ok())
     }
 
     pub fn augment_name_by_id(&self, id: u32) -> Option<String> {
         let ds = self.dataset();
-        ds.augments_full
-            .iter()
-            .find(|a| a.augment_id == id)
-            .map(|a| a.augment_name.clone())
+        if let Some(found) = ds.augments_full.iter().find(|a| a.augment_id == id) {
+            return Some(found.augment_name.clone());
+        }
+        if let Ok(guard) = self.lcu_cherry_augments.read() {
+            if let Some(lcu_name) = guard.get(&id) {
+                return Some(ds.resolve_augment_alias(lcu_name));
+            }
+        }
+        None
+    }
+
+    async fn ensure_lcu_cherry_augments(&self, creds: &lcu_client::LockfileCredentials) {
+        let already_loaded = self
+            .lcu_cherry_augments
+            .read()
+            .map(|g| !g.is_empty())
+            .unwrap_or(false);
+        if already_loaded {
+            return;
+        }
+        if let Ok(map) = self.lcu.fetch_cherry_augments(creds).await {
+            if !map.is_empty() {
+                if let Ok(mut guard) = self.lcu_cherry_augments.write() {
+                    *guard = map;
+                }
+            }
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -584,21 +627,22 @@ impl HexBoxCore {
         saved
     }
 
-    /// Manually override a single candidate slot (1..=3) when OCR misreads or user rerolls.
+    /// Manually override a single candidate slot (1..=4) when OCR misreads or user rerolls.
     pub fn set_manual_augment_override(
         &self,
         slot: usize,
         augment_name: String,
     ) -> Result<OverlayStatePayload> {
-        if !(1..=3).contains(&slot) {
-            return Err(anyhow!("slot must be 1, 2, or 3"));
+        if !(1..=4).contains(&slot) {
+            return Err(anyhow!("slot must be 1, 2, 3, or 4"));
         }
         let trimmed = augment_name.trim().to_string();
         if trimmed.is_empty() {
             return Err(anyhow!("augment name cannot be empty"));
         }
         let mut state = self.overlay_state.write().unwrap();
-        while state.candidate_augments.len() < 3 {
+        let target_len = slot.max(3);
+        while state.candidate_augments.len() < target_len {
             state.candidate_augments.push(String::new());
         }
         state.candidate_augments[slot - 1] = trimmed.clone();
@@ -609,23 +653,42 @@ impl HexBoxCore {
     pub fn confirm_ocr_augment(&self, name: &str) -> Result<OverlayStatePayload> {
         let state = {
             let mut state = self.overlay_state.write().unwrap();
-            if !state.live_game_ready || state.candidate_augments.len() != 3
+            if !state.live_game_ready
+                || !(3..=4).contains(&state.candidate_augments.len())
                 || !state.candidate_augments.iter().any(|candidate| candidate == name)
             {
-                return Err(anyhow!("该强化已不在当前三选一中"));
+                return Err(anyhow!("该强化已不在当前候选卡片中"));
             }
             if name.is_empty() || state.confirmed_augments.contains(&name.to_string())
                 || state.confirmed_augments.len() >= 4
             {
                 return Err(anyhow!("该强化已记录，或本局已记录四轮强化"));
             }
+            let current_stage = state.stage;
+            if let Some(round) = state
+                .round_offers
+                .iter_mut()
+                .rev()
+                .find(|r| r.candidates.iter().any(|c| c == name))
+            {
+                round.picked = Some(name.to_string());
+            } else {
+                let cands = state.candidate_augments.clone();
+                state.round_offers.push(AugmentOfferRound {
+                    stage: current_stage,
+                    candidates: cands,
+                    picked: Some(name.to_string()),
+                });
+            }
             state.confirmed_augments.push(name.to_string());
             state.candidate_augments.clear();
+            state.card_rects.clear();
             state.stage = state.stage.saturating_add(1).min(4);
             state.ocr_status = Some(format!("已标记本局选择：{name}"));
             state.clone()
         };
         self.player_store.record_augment_pick(name);
+        self.persist_active_round_offers(&state.hero_name, &state.round_offers);
         Ok(state)
     }
 
@@ -676,17 +739,44 @@ impl HexBoxCore {
         enemy_names: Option<&[String]>,
     ) -> ItemPlan {
         let state = self.get_overlay_state();
-        reco_engine::plan_item_order(
+        let target_hero = hero_name.unwrap_or(&state.hero_name);
+        let confirmed: &[String] = if hero_name.is_none() || hero_name == Some(state.hero_name.as_str()) {
+            &state.confirmed_augments
+        } else {
+            &[]
+        };
+        reco_engine::plan_item_order_with_augments(
             &self.dataset(),
-            hero_name.unwrap_or(&state.hero_name),
+            target_hero,
             current_gold.unwrap_or(state.current_gold),
             owned_item_ids.unwrap_or(&state.owned_item_ids),
             enemy_names.unwrap_or(&state.enemy_team),
+            confirmed,
         )
     }
 
     pub fn postgame_review(&self, entry: &MatchHistoryEntry) -> PostgameReview {
-        reco_engine::review_match(&self.dataset(), entry)
+        let mut review = reco_engine::review_match(&self.dataset(), entry);
+        review.offer_rounds = self.player_store.find_offer_rounds_for_match(
+            &entry.game_id,
+            &review.hero_name,
+            entry.game_creation,
+            &entry.augments,
+        );
+        review
+    }
+
+    fn persist_active_round_offers(&self, hero_name: &str, rounds: &[AugmentOfferRound]) {
+        if hero_name.trim().is_empty() || rounds.is_empty() {
+            return;
+        }
+        let started = {
+            let mut guard = self.active_match_started_epoch.lock().unwrap();
+            *guard.get_or_insert_with(now_epoch_secs)
+        };
+        let game_id = self.active_game_id.lock().ok().and_then(|g| g.clone());
+        self.player_store
+            .upsert_match_offer_log(game_id, hero_name, started, rounds.to_vec());
     }
 
     // -----------------------------------------------------------------------
@@ -793,9 +883,8 @@ impl HexBoxCore {
             .ok_or_else(|| anyhow!("未找到英雄 {target_hero} 的 ID"))?;
 
         let build = ds
-            .formula_items_by_hero
-            .get(target_hero)
-            .or_else(|| ds.formula_items_by_hero.get(&champion_id.to_string()))
+            .formula_build_for(target_hero)
+            .or_else(|| ds.formula_build_for(&champion_id.to_string()))
             .cloned()
             .ok_or_else(|| anyhow!("暂无英雄 {target_hero} 的公式出装数据"))?;
 
@@ -956,6 +1045,8 @@ impl HexBoxCore {
             return response("offline", None, None, Vec::new(), None);
         };
 
+        self.ensure_lcu_cherry_augments(&creds).await;
+
         let summoner = match self.lcu.fetch_current_summoner(&creds).await {
             Ok(v) => v,
             Err(e) => {
@@ -990,7 +1081,34 @@ impl HexBoxCore {
 
         match self.lcu.fetch_match_history(&creds, count).await {
             Ok(raw) => {
-                let matches = self.parse_lcu_history(&raw, puuid.as_deref());
+                let mut matches = self.parse_lcu_history(&raw, puuid.as_deref());
+                // LCU summary endpoints frequently return only the current summoner
+                // and omit playerAugment fields on KIWI/ARAM-Mayhem games; enrich
+                // recent matches via `/lol-match-history/v1/games/{gameId}` to obtain
+                // all 10 participants, real team shares, remake flag, and augments.
+                let mut enriched = 0usize;
+                for entry in matches.iter_mut().take(15) {
+                    if !entry.participants.is_empty() && !entry.augments.is_empty() {
+                        continue;
+                    }
+                    if let Ok(detail) = self.lcu.fetch_match_details(&creds, &entry.game_id).await {
+                        if enrich_match_from_lcu_detail(
+                            entry,
+                            &detail,
+                            puuid.as_deref(),
+                            |cid| {
+                                self.champion_name_by_id(cid)
+                                    .unwrap_or_else(|| format!("英雄 #{cid}"))
+                            },
+                            |aid| self.augment_name_by_id(aid),
+                        ) {
+                            enriched += 1;
+                        }
+                    }
+                }
+                if enriched > 0 {
+                    self.fill_match_hex_scores(&mut matches);
+                }
                 response("lcu", summoner_name, puuid, matches, None)
             }
             Err(e) => response(
@@ -1038,6 +1156,9 @@ impl HexBoxCore {
         let ds = self.dataset();
         for m in matches.iter_mut() {
             m.hex_score = augment_hex_score(&ds, &m.hero_name, &m.augments);
+            for p in &mut m.participants {
+                p.hex_score = augment_hex_score(&ds, &p.hero_name, &p.augments);
+            }
         }
     }
 
@@ -1178,16 +1299,18 @@ impl HexBoxCore {
             ("local".to_string(), Vec::new())
         };
 
-        let games = recent_matches.len();
-        let wins = recent_matches.iter().filter(|m| m.result == "WIN").count();
+        let effective: Vec<&MatchHistoryEntry> =
+            recent_matches.iter().filter(|m| !m.is_remake).collect();
+        let games = effective.len();
+        let wins = effective.iter().filter(|m| m.result == "WIN").count();
         let win_rate = if games > 0 {
             wins as f64 / games as f64
         } else {
             0.0
         };
-        let total_k: u32 = recent_matches.iter().map(|m| m.kills).sum();
-        let total_d: u32 = recent_matches.iter().map(|m| m.deaths).sum();
-        let total_a: u32 = recent_matches.iter().map(|m| m.assists).sum();
+        let total_k: u32 = effective.iter().map(|m| m.kills).sum();
+        let total_d: u32 = effective.iter().map(|m| m.deaths).sum();
+        let total_a: u32 = effective.iter().map(|m| m.assists).sum();
         let avg_kda = if games > 0 {
             format!(
                 "{:.1} / {:.1} / {:.1}",
@@ -1199,7 +1322,7 @@ impl HexBoxCore {
             "-".to_string()
         };
         let avg_damage = if games > 0 {
-            recent_matches.iter().map(|m| m.damage).sum::<u64>() / games as u64
+            effective.iter().map(|m| m.damage).sum::<u64>() / games as u64
         } else {
             0
         };
@@ -1289,6 +1412,15 @@ impl HexBoxCore {
         }
 
         let mut results = Vec::new();
+        let mut peer_history: HashMap<String, HashMap<String, Vec<String>>> = HashMap::new();
+        let mut lobby_party_puuids: Vec<String> = Vec::new();
+        if let Some(ref c) = creds {
+            if let Ok(lobby) = self.lcu.fetch_lobby(c).await {
+                lobby_party_puuids = extract_lobby_party_puuids(&lobby);
+            }
+        }
+        let current_game_id = self.active_game_id.lock().ok().and_then(|g| g.clone());
+
         for (mut puuid, summoner_name, champion_name, team) in roster {
             let cache_key = summoner_name.to_lowercase();
             if !force_refresh {
@@ -1298,11 +1430,20 @@ impl HexBoxCore {
                             let mut item = entry.intel.clone();
                             item.champion_name = champion_name;
                             item.team = team;
+                            item.premade_group_id = None;
+                            item.premade_label = None;
+                            item.premade_source = None;
                             item.marker = self.player_store.find_marker(&item.puuid, &summoner_name);
                             item.encounter_count = self
                                 .player_store
                                 .encounter_summary(&summoner_name)
                                 .total_encounters;
+                            if !item.puuid.is_empty() {
+                                peer_history.insert(
+                                    item.puuid.clone(),
+                                    entry.same_team_peers_by_game.clone(),
+                                );
+                            }
                             results.push(item);
                             continue;
                         }
@@ -1329,22 +1470,29 @@ impl HexBoxCore {
                 }
             }
 
+            let same_team_peers_by_game = extract_same_team_peers_map(&matches, &puuid);
+            if !puuid.is_empty() {
+                peer_history.insert(puuid.clone(), same_team_peers_by_game.clone());
+            }
+
             let marker = self.player_store.find_marker(&puuid, &summoner_name);
             let encounter_count = self
                 .player_store
                 .encounter_summary(&summoner_name)
                 .total_encounters;
-            let recent_games = matches.len();
+            let effective_matches: Vec<&MatchHistoryEntry> =
+                matches.iter().filter(|m| !m.is_remake).collect();
+            let recent_games = effective_matches.len();
             let recent_win_rate = if recent_games > 0 {
-                let w = matches.iter().filter(|m| m.result == "WIN").count();
+                let w = effective_matches.iter().filter(|m| m.result == "WIN").count();
                 Some((w as f64 / recent_games as f64 * 1000.0).round() / 1000.0)
             } else {
                 None
             };
             let avg_kda = if recent_games > 0 {
-                let k: u32 = matches.iter().map(|m| m.kills).sum();
-                let d: u32 = matches.iter().map(|m| m.deaths).sum();
-                let a: u32 = matches.iter().map(|m| m.assists).sum();
+                let k: u32 = effective_matches.iter().map(|m| m.kills).sum();
+                let d: u32 = effective_matches.iter().map(|m| m.deaths).sum();
+                let a: u32 = effective_matches.iter().map(|m| m.assists).sum();
                 Some(format!(
                     "{:.1}/{:.1}/{:.1}",
                     k as f64 / recent_games as f64,
@@ -1384,6 +1532,9 @@ impl HexBoxCore {
                 marker,
                 encounter_count,
                 source,
+                premade_group_id: None,
+                premade_label: None,
+                premade_source: None,
             };
 
             if let Ok(mut guard) = self.intel_cache.write() {
@@ -1391,12 +1542,20 @@ impl HexBoxCore {
                     cache_key,
                     CachedIntelEntry {
                         intel: intel.clone(),
+                        same_team_peers_by_game,
                         fetched_at_epoch: now,
                     },
                 );
             }
             results.push(intel);
         }
+
+        annotate_real_premade_groups(
+            &mut results,
+            &peer_history,
+            &lobby_party_puuids,
+            current_game_id.as_deref(),
+        );
 
         if force_refresh {
             if let Ok(mut ts) = self.last_intel_refresh_epoch.write() {
@@ -1542,6 +1701,10 @@ impl HexBoxCore {
         next_state.live_game_ready = false;
         next_state.current_gold = 0.0;
         next_state.owned_item_ids.clear();
+        next_state.champion_level = 0;
+        next_state.skill_levels = [0; 4];
+        next_state.next_skill_point = None;
+        next_state.unspent_skill_points = 0;
         next_state.is_dead = false;
         next_state.live_players.clear();
         next_state.ally_team.clear();
@@ -1576,6 +1739,7 @@ impl HexBoxCore {
 
         if status.connected {
             if let Some(creds) = discover_lockfile() {
+                self.ensure_lcu_cherry_augments(&creds).await;
                 if status.phase == "ReadyCheck" && settings.ready_check_auto_accept {
                     let ready_to_accept = {
                         let mut seen = self.ready_check_seen_at.lock().unwrap();
@@ -1713,14 +1877,42 @@ impl HexBoxCore {
             }
         }
 
+        // During GameStart / InProgress / Reconnect, bind the exact Riot gameId once
+        // from `/lol-gameflow/v1/session` so postgame MatchReceipt & offer logs match 100%.
+        if status.connected
+            && matches!(
+                status.phase.as_str(),
+                "GameStart" | "InProgress" | "Reconnect"
+            )
+        {
+            let needs_gid = self
+                .active_game_id
+                .lock()
+                .ok()
+                .map(|g| g.is_none())
+                .unwrap_or(false);
+            if needs_gid {
+                if let Some(creds) = discover_lockfile() {
+                    if let Ok(session) = self.lcu.fetch_gameflow_session(&creds).await {
+                        if let Some(gid) = extract_gameflow_game_id(&session) {
+                            if let Ok(mut guard) = self.active_game_id.lock() {
+                                *guard = Some(gid);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // During a match the local Live Client Data API works independently of
         // the launcher API, including when WeGame withholds its LCU credentials.
         let reports_in_game = matches!(status.phase.as_str(), "InProgress" | "Reconnect");
         if reports_in_game || (status.client_running && !status.connected) {
             if let Ok(live) = self.lcu.fetch_live_game_snapshot().await {
                 if live.in_game {
+                    let ds = self.dataset();
                     if let Some(ref champion) = live.active_champion {
-                        next_state.hero_name = champion.clone();
+                        next_state.hero_name = ds.canonical_hero_name(champion).to_string();
                         next_state.live_game_ready = true;
                         if !reports_in_game {
                             next_state.phase = "InProgress".into();
@@ -1728,9 +1920,26 @@ impl HexBoxCore {
                     }
                     next_state.current_gold = live.current_gold;
                     next_state.owned_item_ids = live.owned_item_ids.clone();
+                    next_state.champion_level = live.champion_level;
+                    next_state.skill_levels = live.skill_levels;
+                    let (next_sp, unspent_sp) = ds.next_skill_point_for(
+                        &next_state.hero_name,
+                        live.champion_level,
+                        live.skill_levels,
+                    );
+                    next_state.next_skill_point = next_sp;
+                    next_state.unspent_skill_points = unspent_sp;
                     next_state.is_dead = live.is_dead;
-                    next_state.ally_team = live.allies.clone();
-                    next_state.enemy_team = live.enemies.clone();
+                    next_state.ally_team = live
+                        .allies
+                        .iter()
+                        .map(|n| ds.canonical_hero_name(n).to_string())
+                        .collect();
+                    next_state.enemy_team = live
+                        .enemies
+                        .iter()
+                        .map(|n| ds.canonical_hero_name(n).to_string())
+                        .collect();
                     next_state.live_players = live.players.clone();
                     self.record_live_game_encounters(&live);
                 }
@@ -1748,16 +1957,47 @@ impl HexBoxCore {
             if same_match {
                 next_state.stage = current.stage;
                 next_state.confirmed_augments = current.confirmed_augments.clone();
+                next_state.round_offers = current.round_offers.clone();
+                next_state.game_id = self
+                    .active_game_id
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.clone())
+                    .or_else(|| current.game_id.clone());
             } else {
+                if !current.round_offers.is_empty() && !current.hero_name.is_empty() {
+                    self.persist_active_round_offers(&current.hero_name, &current.round_offers);
+                }
+                if !next_state.live_game_ready
+                    && !matches!(
+                        next_state.phase.as_str(),
+                        "GameStart" | "InProgress" | "Reconnect"
+                    )
+                {
+                    if let Ok(mut gid) = self.active_game_id.lock() {
+                        *gid = None;
+                    }
+                }
+                next_state.game_id = self.active_game_id.lock().ok().and_then(|g| g.clone());
+                if let Ok(mut started) = self.active_match_started_epoch.lock() {
+                    *started = if next_state.live_game_ready {
+                        Some(now_epoch_secs())
+                    } else {
+                        None
+                    };
+                }
                 next_state.stage = 1;
                 next_state.confirmed_augments.clear();
+                next_state.round_offers.clear();
             }
             if same_match && current.live_game_ready && next_state.live_game_ready {
                 next_state.candidate_augments = current.candidate_augments.clone();
+                next_state.card_rects = current.card_rects.clone();
                 next_state.ocr_status = current.ocr_status.clone();
                 next_state.ocr_ms = current.ocr_ms;
             } else {
                 next_state.candidate_augments.clear();
+                next_state.card_rects.clear();
                 next_state.ocr_status = None;
                 next_state.ocr_ms = None;
             }
@@ -1934,12 +2174,22 @@ impl HexBoxCore {
 
     pub fn clear_ocr_offer(&self) -> bool {
         let mut state = self.overlay_state.write().unwrap();
-        if state.candidate_augments.is_empty() {
+        if state.candidate_augments.is_empty() && state.card_rects.is_empty() {
             return false;
         }
         state.candidate_augments.clear();
+        state.card_rects.clear();
         state.ocr_status = None;
         state.ocr_ms = None;
+        true
+    }
+
+    pub fn set_ocr_status_message(&self, message: String) -> bool {
+        let mut state = self.overlay_state.write().unwrap();
+        if state.ocr_status.as_deref() == Some(message.as_str()) {
+            return false;
+        }
+        state.ocr_status = Some(message);
         true
     }
 
@@ -1976,22 +2226,61 @@ impl HexBoxCore {
             .and_then(|t| t.get("ocr_ms"))
             .and_then(|v| v.as_f64());
 
+        let card_rects: Vec<ScreenRect> = resp
+            .get("card_rects")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|r| {
+                        Some(ScreenRect {
+                            x: r.get("x")?.as_i64()? as i32,
+                            y: r.get("y")?.as_i64()? as i32,
+                            width: r.get("width")?.as_i64()? as i32,
+                            height: r.get("height")?.as_i64()? as i32,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
         let mut offer_changed = false;
+        let mut persist_rounds: Option<(String, Vec<AugmentOfferRound>)> = None;
         if let Ok(mut guard) = self.overlay_state.write() {
             if !guard.live_game_ready || guard.hero_name != hero {
                 return;
             }
-            if matches.len() == 3 && !matches.iter().any(|name| guard.confirmed_augments.contains(name)) {
+            if (3..=4).contains(&matches.len())
+                && !matches.iter().any(|name| guard.confirmed_augments.contains(name))
+            {
                 if guard.candidate_augments != matches {
                     offer_changed = true;
+                    let stage = guard.stage;
+                    if let Some(existing) = guard
+                        .round_offers
+                        .iter_mut()
+                        .find(|r| r.stage == stage && r.picked.is_none())
+                    {
+                        existing.candidates = matches.clone();
+                    } else {
+                        guard.round_offers.push(AugmentOfferRound {
+                            stage,
+                            candidates: matches.clone(),
+                            picked: None,
+                        });
+                    }
+                    persist_rounds = Some((guard.hero_name.clone(), guard.round_offers.clone()));
                 }
                 guard.candidate_augments = matches.clone();
+                guard.card_rects = card_rects;
                 guard.ocr_status = Some(format!("常驻 OCR 识别成功：{}", matches.join(" / ")));
             }
             guard.ocr_ms = ocr_ms;
         }
         if offer_changed {
             self.player_store.record_augment_offer(&matches);
+        }
+        if let Some((h, rounds)) = persist_rounds {
+            self.persist_active_round_offers(&h, &rounds);
         }
     }
 }
@@ -2205,6 +2494,145 @@ fn save_settings_file(data_dir: &Path, settings: &AppSettings) -> Result<()> {
     let serialized = serde_json::to_string_pretty(settings)?;
     fs::write(path, serialized)?;
     Ok(())
+}
+
+/// Extract `game_id -> same-team participant PUUIDs` from a player's fetched recent matches.
+fn extract_same_team_peers_map(
+    matches: &[MatchHistoryEntry],
+    self_puuid: &str,
+) -> HashMap<String, Vec<String>> {
+    let mut out = HashMap::new();
+    for m in matches {
+        if m.game_id.is_empty() || m.participants.len() < 2 {
+            continue;
+        }
+        let my_team_id = if m.team_id > 0 {
+            m.team_id
+        } else {
+            m.participants
+                .iter()
+                .find(|p| p.is_me || (!self_puuid.is_empty() && p.puuid == self_puuid))
+                .map(|p| p.team_id)
+                .unwrap_or(0)
+        };
+        if my_team_id == 0 {
+            continue;
+        }
+        let peers: Vec<String> = m
+            .participants
+            .iter()
+            .filter(|p| p.team_id == my_team_id && !p.puuid.is_empty())
+            .map(|p| p.puuid.clone())
+            .collect();
+        if peers.len() >= 2 {
+            out.insert(m.game_id.clone(), peers);
+        }
+    }
+    out
+}
+
+/// Annotate real premade groups on `results` from strictly verifiable evidence:
+/// 1. Direct LCU `/lol-lobby/v2/lobby` party members (`source = "lobby"`).
+/// 2. Historical same-team co-occurrence across >= 2 distinct matches (`source = "co_occurrence"`).
+/// Single-game coincidences or players without PUUIDs are never guessed as premades.
+fn annotate_real_premade_groups(
+    results: &mut [GamePlayerIntel],
+    peer_history: &HashMap<String, HashMap<String, Vec<String>>>,
+    lobby_party_puuids: &[String],
+    current_game_id: Option<&str>,
+) {
+    let n = results.len();
+    if n < 2 {
+        return;
+    }
+    let lobby_set: HashSet<&str> = lobby_party_puuids.iter().map(|s| s.as_str()).collect();
+    let mut adj: Vec<Vec<(usize, bool, usize)>> = vec![Vec::new(); n];
+
+    for i in 0..n {
+        if results[i].puuid.is_empty() || results[i].team.is_empty() {
+            continue;
+        }
+        for j in (i + 1)..n {
+            if results[j].puuid.is_empty() || results[i].team != results[j].team {
+                continue;
+            }
+            let pi = results[i].puuid.as_str();
+            let pj = results[j].puuid.as_str();
+            let in_lobby = lobby_set.len() >= 2 && lobby_set.contains(pi) && lobby_set.contains(pj);
+
+            // Collect distinct historical game IDs where both pi and pj were on the same team.
+            let mut shared_games: HashSet<&str> = HashSet::new();
+            for owner in [pi, pj] {
+                if let Some(games) = peer_history.get(owner) {
+                    for (gid, peers) in games {
+                        if current_game_id == Some(gid.as_str()) {
+                            continue;
+                        }
+                        if peers.iter().any(|p| p == pi) && peers.iter().any(|p| p == pj) {
+                            shared_games.insert(gid.as_str());
+                        }
+                    }
+                }
+            }
+            let co_count = shared_games.len();
+            if in_lobby || co_count >= 2 {
+                adj[i].push((j, in_lobby, co_count));
+                adj[j].push((i, in_lobby, co_count));
+            }
+        }
+    }
+
+    let mut visited = vec![false; n];
+    let mut next_group_id = 1u32;
+    for start in 0..n {
+        if visited[start] || adj[start].is_empty() {
+            continue;
+        }
+        let mut comp = Vec::new();
+        let mut stack = vec![start];
+        visited[start] = true;
+        let mut any_lobby = false;
+        let mut all_lobby = true;
+        let mut max_co = 0usize;
+
+        while let Some(u) = stack.pop() {
+            comp.push(u);
+            if !lobby_set.contains(results[u].puuid.as_str()) {
+                all_lobby = false;
+            }
+            for &(v, is_lobby, co) in &adj[u] {
+                if is_lobby {
+                    any_lobby = true;
+                }
+                if co > max_co {
+                    max_co = co;
+                }
+                if !visited[v] {
+                    visited[v] = true;
+                    stack.push(v);
+                }
+            }
+        }
+
+        if comp.len() < 2 {
+            continue;
+        }
+        let gid = next_group_id;
+        next_group_id += 1;
+        let (source, label) = if any_lobby && all_lobby {
+            ("lobby".to_string(), format!("确认{}排", comp.len()))
+        } else {
+            (
+                "co_occurrence".to_string(),
+                format!("{}排 · 同队{}场", comp.len(), max_co.max(2)),
+            )
+        };
+        for idx in comp {
+            results[idx].premade_group_id = Some(gid);
+            results[idx].premade_label = Some(label.clone());
+            results[idx].premade_source = Some(source.clone());
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2446,5 +2874,50 @@ mod tests {
         st.lcu.phase = "Lobby".to_string();
         core.set_overlay_state(st);
         assert!(core.is_safe_to_swap_data());
+    }
+
+    #[test]
+    fn premade_detection_uses_lobby_and_verified_co_occurrence_only() {
+        let mk = |puuid: &str, name: &str, team: &str| GamePlayerIntel {
+            puuid: puuid.to_string(),
+            summoner_name: name.to_string(),
+            champion_name: "Hero".to_string(),
+            team: team.to_string(),
+            ..Default::default()
+        };
+        let mut players = vec![
+            mk("p1", "Me", "ORDER"),
+            mk("p2", "Friend", "ORDER"),
+            mk("p3", "RandomAlly", "ORDER"),
+            mk("e1", "EnemyDuoA", "CHAOS"),
+            mk("e2", "EnemyDuoB", "CHAOS"),
+            mk("e3", "EnemySolo", "CHAOS"),
+        ];
+
+        let mut history: HashMap<String, HashMap<String, Vec<String>>> = HashMap::new();
+        // e1 & e2 shared 3 prior matches on the same team -> real co-occurrence premade
+        history.insert(
+            "e1".to_string(),
+            HashMap::from([
+                ("g100".to_string(), vec!["e1".into(), "e2".into()]),
+                ("g101".to_string(), vec!["e1".into(), "e2".into()]),
+                ("g102".to_string(), vec!["e1".into(), "e2".into()]),
+                // Only 1 game with e3 -> must NOT be grouped
+                ("g103".to_string(), vec!["e1".into(), "e3".into()]),
+            ]),
+        );
+
+        let lobby = vec!["p1".to_string(), "p2".to_string()];
+        annotate_real_premade_groups(&mut players, &history, &lobby, Some("g999"));
+
+        assert_eq!(players[0].premade_source.as_deref(), Some("lobby"));
+        assert_eq!(players[0].premade_label.as_deref(), Some("确认2排"));
+        assert_eq!(players[0].premade_group_id, players[1].premade_group_id);
+        assert!(players[2].premade_group_id.is_none());
+
+        assert_eq!(players[3].premade_source.as_deref(), Some("co_occurrence"));
+        assert_eq!(players[3].premade_label.as_deref(), Some("2排 · 同队3场"));
+        assert_eq!(players[3].premade_group_id, players[4].premade_group_id);
+        assert!(players[5].premade_group_id.is_none());
     }
 }

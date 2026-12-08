@@ -93,8 +93,7 @@ pub fn analyze_enemy_counter(
     let tanks: Vec<String> = profiles.iter().filter(|p| p.tank).map(|p| p.name.clone()).collect();
 
     let options = ds
-        .formula_items_by_hero
-        .get(ally_hero_name)
+        .formula_build_for(ally_hero_name)
         .map(|b| b.counter_options.clone())
         .unwrap_or_default();
     let pct = |v: f64| v * 100.0;

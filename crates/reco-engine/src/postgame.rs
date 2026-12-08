@@ -285,6 +285,7 @@ pub fn review_match(ds: &Dataset, entry: &MatchHistoryEntry) -> PostgameReview {
         core_items_total,
         missing_core_items,
         summary,
+        offer_rounds: Vec::new(),
     }
 }
 
@@ -327,6 +328,7 @@ mod tests {
             hex_score: None,
             game_creation: 0,
             time_ago: String::new(),
+            ..Default::default()
         }
     }
 

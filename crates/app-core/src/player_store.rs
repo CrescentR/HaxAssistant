@@ -9,9 +9,21 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use shared_types::{
-    AugmentOfferStatEntry, AugmentOfferStatsReport, PlayerEncounterRecord, PlayerEncounterSummary,
-    PlayerLibraryBundle, PlayerMarker,
+    AugmentOfferRound, AugmentOfferStatEntry, AugmentOfferStatsReport, PlayerEncounterRecord,
+    PlayerEncounterSummary, PlayerLibraryBundle, PlayerMarker,
 };
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchOfferLog {
+    #[serde(default)]
+    pub game_id: Option<String>,
+    pub hero_name: String,
+    pub started_epoch: u64,
+    pub updated_epoch: u64,
+    #[serde(default)]
+    pub rounds: Vec<AugmentOfferRound>,
+}
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct OfferStatInternal {
@@ -32,6 +44,7 @@ pub struct PlayerStore {
     markers: RwLock<Vec<PlayerMarker>>,
     encounters: RwLock<Vec<PlayerEncounterRecord>>,
     offer_stats: RwLock<OfferStatsStoreData>,
+    match_offer_logs: RwLock<Vec<MatchOfferLog>>,
 }
 
 fn now_epoch_secs() -> u64 {
@@ -76,11 +89,18 @@ impl PlayerStore {
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default();
 
+        let match_offers_path = data_dir.join("match_offer_logs.json");
+        let match_offer_logs: Vec<MatchOfferLog> = fs::read_to_string(&match_offers_path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default();
+
         Self {
             data_dir: data_dir.to_path_buf(),
             markers: RwLock::new(markers),
             encounters: RwLock::new(encounters),
             offer_stats: RwLock::new(offer_stats),
+            match_offer_logs: RwLock::new(match_offer_logs),
         }
     }
 
@@ -109,6 +129,124 @@ impl PlayerStore {
             serde_json::to_string_pretty(data)?,
         )?;
         Ok(())
+    }
+
+    fn persist_match_offer_logs(&self, logs: &[MatchOfferLog]) -> Result<()> {
+        let _ = fs::create_dir_all(&self.data_dir);
+        fs::write(
+            self.data_dir.join("match_offer_logs.json"),
+            serde_json::to_string_pretty(logs)?,
+        )?;
+        Ok(())
+    }
+
+    /// Upsert the recorded per-round 3-choice augment offers for the active or recently ended match.
+    pub fn upsert_match_offer_log(
+        &self,
+        game_id: Option<String>,
+        hero_name: &str,
+        started_epoch: u64,
+        rounds: Vec<AugmentOfferRound>,
+    ) {
+        let hero = hero_name.trim();
+        if hero.is_empty() || rounds.is_empty() {
+            return;
+        }
+        let now = now_epoch_secs();
+        let snap = {
+            let mut guard = self.match_offer_logs.write().unwrap();
+            let existing = guard.iter_mut().find(|log| {
+                if let (Some(ref gid), Some(ref lgid)) = (&game_id, &log.game_id) {
+                    if !gid.is_empty() && gid == lgid {
+                        return true;
+                    }
+                }
+                log.hero_name == hero && log.started_epoch == started_epoch
+            });
+            if let Some(entry) = existing {
+                if game_id.is_some() {
+                    entry.game_id = game_id;
+                }
+                entry.rounds = rounds;
+                entry.updated_epoch = now;
+            } else {
+                guard.insert(
+                    0,
+                    MatchOfferLog {
+                        game_id,
+                        hero_name: hero.to_string(),
+                        started_epoch,
+                        updated_epoch: now,
+                        rounds,
+                    },
+                );
+                if guard.len() > 60 {
+                    guard.truncate(60);
+                }
+            }
+            guard.clone()
+        };
+        let _ = self.persist_match_offer_logs(&snap);
+    }
+
+    /// Reconcile persisted per-round OCR offer logs against a finished match's LCU/SGP metadata.
+    /// Fills each round's `picked` slot from `taken_augments` ground truth when absent.
+    pub fn find_offer_rounds_for_match(
+        &self,
+        game_id: &str,
+        hero_name: &str,
+        game_creation_ms: u64,
+        taken_augments: &[String],
+    ) -> Vec<AugmentOfferRound> {
+        let guard = match self.match_offer_logs.read() {
+            Ok(g) => g,
+            Err(_) => return Vec::new(),
+        };
+        let creation_secs = if game_creation_ms > 10_000_000_000 {
+            game_creation_ms / 1000
+        } else {
+            game_creation_ms
+        };
+
+        let matched = guard
+            .iter()
+            .find(|log| !game_id.is_empty() && log.game_id.as_deref() == Some(game_id))
+            .or_else(|| {
+                guard
+                    .iter()
+                    .filter(|log| log.hero_name == hero_name && !log.rounds.is_empty())
+                    .filter(|log| {
+                        creation_secs == 0
+                            || log.started_epoch.abs_diff(creation_secs) <= 5400
+                            || log.updated_epoch.abs_diff(creation_secs) <= 5400
+                    })
+                    .max_by_key(|log| {
+                        let overlap = log
+                            .rounds
+                            .iter()
+                            .filter(|r| {
+                                r.candidates.iter().any(|c| taken_augments.contains(c))
+                            })
+                            .count();
+                        (overlap, log.rounds.len(), log.updated_epoch)
+                    })
+            });
+
+        let Some(log) = matched else {
+            return Vec::new();
+        };
+
+        let mut rounds = log.rounds.clone();
+        for round in &mut rounds {
+            if let Some(gt) = round
+                .candidates
+                .iter()
+                .find(|c| taken_augments.iter().any(|t| t == *c))
+            {
+                round.picked = Some(gt.clone());
+            }
+        }
+        rounds
     }
 
     pub fn list_markers(&self) -> Vec<PlayerMarker> {
@@ -521,6 +659,41 @@ mod tests {
         assert_eq!(sword.offered, 1);
         assert_eq!(sword.picked, 1);
         assert!((sword.pick_rate - 1.0).abs() < 0.001);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reconciles_recorded_offer_rounds_with_postgame_ground_truth() {
+        let dir = temp_dir("offer_rounds");
+        let store = PlayerStore::load(&dir);
+        let now = now_epoch_secs();
+        store.upsert_match_offer_log(
+            None,
+            "永猎双子",
+            now,
+            vec![
+                AugmentOfferRound {
+                    stage: 1,
+                    candidates: vec!["易损".into(), "缩小射线".into(), "牙仙子".into()],
+                    picked: None,
+                },
+                AugmentOfferRound {
+                    stage: 2,
+                    candidates: vec!["屹立不倒".into(), "有始有终".into(), "急急小子".into()],
+                    picked: Some("屹立不倒".into()),
+                },
+            ],
+        );
+
+        let rounds = store.find_offer_rounds_for_match(
+            "999001",
+            "永猎双子",
+            now * 1000,
+            &["牙仙子".into(), "屹立不倒".into()],
+        );
+        assert_eq!(rounds.len(), 2);
+        assert_eq!(rounds[0].picked.as_deref(), Some("牙仙子"));
+        assert_eq!(rounds[1].picked.as_deref(), Some("屹立不倒"));
         let _ = fs::remove_dir_all(&dir);
     }
 }

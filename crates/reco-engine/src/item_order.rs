@@ -129,12 +129,82 @@ struct Planned {
     reason: String,
 }
 
+fn item_id_string(val: &serde_json::Value) -> Option<String> {
+    if let Some(n) = val.as_u64() {
+        return (n > 0).then(|| n.to_string());
+    }
+    if let Some(s) = val.as_str() {
+        let t = s.trim();
+        return (!t.is_empty() && t != "0").then(|| t.to_string());
+    }
+    None
+}
+
+/// Collect real augment-paired legendary items from `ds.hero_augment_stats[hero]`
+/// for the augments the player has already confirmed this match.
+fn augment_paired_items(
+    ds: &Dataset,
+    hero_name: &str,
+    confirmed_augments: &[String],
+) -> Vec<(String, String, String, f64)> {
+    if confirmed_augments.is_empty() {
+        return Vec::new();
+    }
+    let canonical = ds.canonical_hero_name(hero_name);
+    let Some(rows) = ds.hero_augment_stats.get(canonical) else {
+        return Vec::new();
+    };
+    let mut picks: Vec<(String, String, String, f64)> = Vec::new();
+    let mut seen_ids: Vec<String> = Vec::new();
+    for aug_raw in confirmed_augments {
+        let aug = ds.resolve_augment_alias(aug_raw);
+        let Some(row) = rows
+            .iter()
+            .find(|r| r.augment_name == aug || r.augment_name == *aug_raw)
+        else {
+            continue;
+        };
+        // Pick the highest-winrate legendary (total >= 2000, non-boots) paired item.
+        let best = row
+            .top_items
+            .iter()
+            .filter_map(|it| {
+                let id = item_id_string(&it.item_id)?;
+                if seen_ids.contains(&id) || builds_from(&ds.item_prices, &id, BOOTS_ID) {
+                    return None;
+                }
+                let price = ds.item_prices.get(&id).map(|p| p.total).unwrap_or(0);
+                if price < 2000 {
+                    return None;
+                }
+                let name = if !it.item_name.trim().is_empty() {
+                    it.item_name.trim().to_string()
+                } else {
+                    item_name(&ds.item_prices, &id)
+                };
+                Some((id, name, it.win_rate))
+            })
+            .max_by(|a, b| a.2.total_cmp(&b.2));
+
+        if let Some((id, name, wr)) = best {
+            seen_ids.push(id.clone());
+            picks.push((id, name, row.augment_name.clone(), wr));
+        }
+    }
+    picks
+}
+
 /// Build order before inventory is considered: starters, then core items with
-/// counter items slotted in (boots after the 1st core item, anti-heal after
-/// the 2nd, the top defensive item after the 3rd).
-fn planned_sequence(ds: &Dataset, hero_name: &str, enemy_names: &[String]) -> Vec<Planned> {
+/// augment-paired items and counter items slotted in (boots after the 1st core
+/// item, anti-heal after the 2nd, the top defensive item after the 3rd).
+fn planned_sequence(
+    ds: &Dataset,
+    hero_name: &str,
+    enemy_names: &[String],
+    confirmed_augments: &[String],
+) -> Vec<Planned> {
     let mut seq: Vec<Planned> = Vec::new();
-    let Some(build) = ds.formula_items_by_hero.get(hero_name) else {
+    let Some(build) = ds.formula_build_for(hero_name) else {
         return seq;
     };
 
@@ -145,6 +215,22 @@ fn planned_sequence(ds: &Dataset, hero_name: &str, enemy_names: &[String]) -> Ve
             kind: "starter",
             reason: "出门装".to_string(),
         });
+    }
+
+    let aug_items = augment_paired_items(ds, hero_name, confirmed_augments);
+    let mut aug_by_id: HashMap<String, (String, f64)> = HashMap::new();
+    let mut extra_aug_items: Vec<Planned> = Vec::new();
+    for (id, name, aug_name, wr) in aug_items {
+        if build.core_items.iter().any(|c| c.id == id) {
+            aug_by_id.insert(id, (aug_name, wr));
+        } else {
+            extra_aug_items.push(Planned {
+                id,
+                name,
+                kind: "augment",
+                reason: format!("因已选「{aug_name}」推荐（搭配胜率 {:.1}%）", wr * 100.0),
+            });
+        }
     }
 
     let counter = analyze_enemy_counter(ds, hero_name, enemy_names);
@@ -183,17 +269,29 @@ fn planned_sequence(ds: &Dataset, hero_name: &str, enemy_names: &[String]) -> Ve
         }
     }
 
+    let mut inserted_extra_aug = false;
     for (index, it) in build.core_items.iter().enumerate() {
+        let (kind, reason) = if let Some((aug_name, wr)) = aug_by_id.get(&it.id) {
+            (
+                "augment",
+                format!("因已选「{aug_name}」优先核心（搭配胜率 {:.1}%）", wr * 100.0),
+            )
+        } else {
+            (
+                "core",
+                match (it.games, it.win_rate) {
+                    (Some(g), Some(wr)) => {
+                        format!("核心第 {} 件（{g} 场，胜率 {:.1}%）", index + 1, wr * 100.0)
+                    }
+                    _ => format!("核心第 {} 件", index + 1),
+                },
+            )
+        };
         seq.push(Planned {
             id: it.id.clone(),
             name: it.name.clone(),
-            kind: "core",
-            reason: match (it.games, it.win_rate) {
-                (Some(g), Some(wr)) => {
-                    format!("核心第 {} 件（{g} 场，胜率 {:.1}%）", index + 1, wr * 100.0)
-                }
-                _ => format!("核心第 {} 件", index + 1),
-            },
+            kind,
+            reason,
         });
         if let Some(extra) = after_core.remove(&(index + 1)) {
             let duplicate = seq.iter().any(|p| p.id == extra.id);
@@ -201,20 +299,44 @@ fn planned_sequence(ds: &Dataset, hero_name: &str, enemy_names: &[String]) -> Ve
                 seq.push(extra);
             }
         }
+        // Slot newly introduced augment-paired legendary item right after 1st core + boots.
+        if index == 0 && !inserted_extra_aug && !extra_aug_items.is_empty() {
+            inserted_extra_aug = true;
+            for aug_it in extra_aug_items.drain(..) {
+                if !seq.iter().any(|p| p.id == aug_it.id) {
+                    seq.push(aug_it);
+                }
+            }
+        }
+    }
+    for aug_it in extra_aug_items {
+        if !seq.iter().any(|p| p.id == aug_it.id) {
+            seq.push(aug_it);
+        }
     }
     seq
 }
 
-/// Plan the purchase order for `hero_name`.
-///
-/// * `owned_item_ids` - the player's current inventory.
-/// * `enemy_names` - enemy champions, used to pick counter items.
+/// Plan the purchase order for `hero_name` without confirmed-augment overrides.
 pub fn plan_item_order(
     ds: &Dataset,
     hero_name: &str,
     current_gold: f64,
     owned_item_ids: &[u32],
     enemy_names: &[String],
+) -> ItemPlan {
+    plan_item_order_with_augments(ds, hero_name, current_gold, owned_item_ids, enemy_names, &[])
+}
+
+/// Plan the purchase order for `hero_name`, incorporating confirmed augments'
+/// real `top_items` pairings when present in the dataset.
+pub fn plan_item_order_with_augments(
+    ds: &Dataset,
+    hero_name: &str,
+    current_gold: f64,
+    owned_item_ids: &[u32],
+    enemy_names: &[String],
+    confirmed_augments: &[String],
 ) -> ItemPlan {
     let prices = &ds.item_prices;
     let gold = current_gold.max(0.0).floor() as u32;
@@ -225,7 +347,7 @@ pub fn plan_item_order(
         ..ItemPlan::default()
     };
 
-    let sequence = planned_sequence(ds, hero_name, enemy_names);
+    let sequence = planned_sequence(ds, hero_name, enemy_names, confirmed_augments);
     if sequence.is_empty() {
         plan.note = "暂无该英雄的公式出装数据".to_string();
         return plan;
@@ -431,5 +553,22 @@ mod tests {
         let plan = plan_item_order(&ds, "不存在的英雄", 5000.0, &[], &[]);
         assert!(plan.steps.is_empty());
         assert!(!plan.note.is_empty());
+    }
+
+    #[test]
+    fn confirmed_augment_promotes_real_paired_item() {
+        let Some(ds) = dataset() else { return };
+        let plan = plan_item_order_with_augments(
+            &ds,
+            "疾风剑豪",
+            3200.0,
+            &[],
+            &[],
+            &["命运之武器".to_string()],
+        );
+        let aug_step = plan.steps.iter().find(|s| s.kind == "augment");
+        assert!(aug_step.is_some(), "命运之武器 should promote a real paired item");
+        let step = aug_step.unwrap();
+        assert!(step.reason.contains("命运之武器"));
     }
 }

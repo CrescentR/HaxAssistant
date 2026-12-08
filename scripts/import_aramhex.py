@@ -184,13 +184,18 @@ def build(release: Dict[str, Any]) -> Dict[str, Any]:
                      "search_terms": [h["title"], h["name"], hid]}
             champions.append(entry)
             by_id[hid] = entry
+    total_hero_games = sum(h["games"] for h in heroes.values())
+    total_matches = max(1.0, total_hero_games / 10.0)
     for c in champions:
         h = heroes.get(str(c.get("id")))
         if h is None:
             raise SystemExit(f"champion {c.get('hero')} ({c.get('id')}) is missing from AramHex heroes.json")
         score = hex_score(smoothed_delta(h["wins"], h["games"], 0.5))
+        # AramHex heroes.json pick_rate sums to 1.0 (share of 10 hero slots); convert to per-match
+        # appearance rate (games / total_matches, summing to 10.0 across 10 champions per match).
+        per_match_pick = round(min(1.0, h["games"] / total_matches), 6)
         c.update({"games": h["games"], "wins": h["wins"], "win_rate": h["win_rate"],
-                  "pick_rate": h["pick_rate"], "hex_score": score, **tier_meta(score)})
+                  "pick_rate": per_match_pick, "hex_score": score, **tier_meta(score)})
         # Remove values that were invented by the old dev-data generator.
         for k in ("kda", "avg_damage", "avg_damage_taken", "avg_heal_shield", "avg_cc_time"):
             c.pop(k, None)
@@ -344,6 +349,24 @@ def quantile(values: List[float], q: float) -> float:
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))]
 
 
+def select_best_core_build(builds: List[Dict[str, Any]], baseline_wr: float) -> Optional[Dict[str, Any]]:
+    """Choose the best mainstream viable core route (avoiding low-WR trap builds or tiny outliers)."""
+    if not builds:
+        return None
+    max_games = max(int(b.get("games", 0)) for b in builds)
+    viable = [b for b in builds if int(b.get("games", 0)) >= max(1500, int(max_games * 0.12))]
+    pool = viable or builds
+
+    def route_score(b: Dict[str, Any]) -> float:
+        g = max(1, int(b.get("games", 0)))
+        w = int(b.get("wins", round(float(b.get("winRate", baseline_wr)) * g)))
+        shrunk_wr = (w + baseline_wr * 600.0) / (g + 600.0)
+        pop_bonus = 0.012 * math.log10(1.0 + g / 5000.0)
+        return shrunk_wr + pop_bonus
+
+    return max(pool, key=route_score)
+
+
 def build_items(src: Dict[str, Any], champions: List[Dict[str, Any]], patch: str) -> Dict[str, Any]:
     meta_items: Dict[str, Any] = src["item_metadata.json"]
     names = {k: v.get("name", k) for k, v in meta_items.items()}
@@ -370,7 +393,8 @@ def build_items(src: Dict[str, Any], champions: List[Dict[str, Any]], patch: str
         holdings, hold_wr = holdings_all.get(hid, {}), hold_base[hid]["wins"] / hold_base[hid]["games"]
 
         builds = core_builds.get(hid, [])
-        core_ids = list(builds[0]["items"]) if builds else []
+        chosen_build = select_best_core_build(builds, rec_wr)
+        core_ids = list(chosen_build["items"]) if chosen_build else []
         # Fourth item: the hero's most-held finished item outside the core three.
         popular = sorted((k for k in rec_stats if k in legendary and k not in core_ids),
                          key=lambda k: -rec_stats[k]["games"])
@@ -396,8 +420,8 @@ def build_items(src: Dict[str, Any], champions: List[Dict[str, Any]], patch: str
             "starterItems": curated.get(hid, {}).get("starterItems", []),
             "starterSource": "curated" if hid in curated else "none",
             "coreItems": core,
-            "coreBuildGames": builds[0]["games"] if builds else 0,
-            "coreBuildWinRate": round(builds[0]["wins"] / builds[0]["games"], 6) if builds else 0.0,
+            "coreBuildGames": chosen_build["games"] if chosen_build else 0,
+            "coreBuildWinRate": round(chosen_build["wins"] / chosen_build["games"], 6) if chosen_build else 0.0,
             "alternatives": alternatives,
             "boots": item_ref(default_boots, names, holdings, hold_wr) if default_boots else None,
             "counterOptions": {

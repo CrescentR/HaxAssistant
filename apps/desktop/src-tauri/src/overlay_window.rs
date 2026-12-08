@@ -113,6 +113,26 @@ pub fn set_visible(win: &WebviewWindow, visible: bool) -> tauri::Result<()> {
     }
 }
 
+/// Temporarily allow keyboard focus on an overlay (e.g. while typing into the
+/// in-overlay augment search box) and restore non-activating mode on blur.
+pub fn set_keyboard_focus(win: &WebviewWindow, enabled: bool) -> tauri::Result<()> {
+    #[cfg(windows)]
+    {
+        win.set_focusable(enabled)?;
+        if enabled {
+            win.set_focus()?;
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        if enabled {
+            win.set_focus()?;
+        }
+        Ok(())
+    }
+}
+
 #[cfg(all(test, windows))]
 mod tests {
     use super::win32::*;

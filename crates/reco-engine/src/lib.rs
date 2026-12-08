@@ -12,7 +12,7 @@ use shared_types::{
 
 pub use arurf::{build_arurf_recommendation, recommend_aram_spells, summoner_spell_name};
 pub use conditional_items::analyze_enemy_counter;
-pub use item_order::plan_item_order;
+pub use item_order::{plan_item_order, plan_item_order_with_augments};
 pub use lineup::evaluate_5v5_lineup;
 pub use postgame::review_match;
 
@@ -68,9 +68,10 @@ pub fn evaluate_augment_offer_with_mode(
 ) -> Vec<AugmentRecommendationCard> {
     let mode = value_mode.trim().to_ascii_lowercase();
     let k = smoothing_games_for_mode(&mode);
+    let canonical_hero = ds.canonical_hero_name(hero_name);
     let hero_stats = ds
         .hero_augment_stats
-        .get(hero_name)
+        .get(canonical_hero)
         .map(|v| v.as_slice())
         .unwrap_or(&[]);
 

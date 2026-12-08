@@ -41,6 +41,19 @@ export const SettingsHubView: React.FC<SettingsHubViewProps> = ({
   const [maintenanceMsg, setMaintenanceMsg] = useState<string>("");
   const [dataServer, setDataServer] = useState(settings.data_sync_url);
   useEffect(() => setDataServer(settings.data_sync_url), [settings.data_sync_url]);
+  const [lcuDir, setLcuDir] = useState(settings.lcu_install_dir ?? "");
+  useEffect(() => setLcuDir(settings.lcu_install_dir ?? ""), [settings.lcu_install_dir]);
+
+  const saveLcuDir = (nextDir: string) => {
+    const cleaned = nextDir.trim();
+    setLcuDir(cleaned);
+    onUpdateSettings({ lcu_install_dir: cleaned });
+    setMaintenanceMsg(
+      cleaned
+        ? `已保存客户端安装目录：${cleaned}（将优先尝试从此目录读取 lockfile）`
+        : "已清除自定义客户端目录，恢复自动扫描"
+    );
+  };
 
   const saveDataServer = () => {
     const server = dataServer.trim().replace(/\/+$/, "");
@@ -234,17 +247,18 @@ export const SettingsHubView: React.FC<SettingsHubViewProps> = ({
   };
 
   return (
-    <div className="workspace-container">
+    <>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">设置</h1>
+          <div className="page-sub">快捷键、识别、悬浮窗、选人自动化、数据与应用更新</div>
+        </div>
+      </div>
       <div className="panel-card">
         <div className="card-header">
-          <div>
-            <h3>
-              <Settings size={18} className="gold-text" /> HaxAssistant 设置中心
-            </h3>
-            <div className="card-sub">
-              本地持久化保存快捷键、OCR 推理档位、悬浮窗透明度、召唤师技能与选人自动化开关
-            </div>
-          </div>
+          <h3>
+            <Settings size={16} className="gold-text" /> 识别与自动化
+          </h3>
           <button
             className="hex-btn ghost sm"
             onClick={() => onUpdateSettings(DEFAULT_SETTINGS)}
@@ -560,12 +574,33 @@ export const SettingsHubView: React.FC<SettingsHubViewProps> = ({
           </div>
         </div>
 
-        <div className="settings-section" style={{ marginTop: 8 }}>
+        <div className="settings-section">
+          <label htmlFor="lcu-install-dir">英雄联盟安装目录（WeGame / 自定义盘符兜底）</label>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+            <input
+              id="lcu-install-dir"
+              className="hex-input"
+              style={{ flex: 1 }}
+              type="text"
+              value={lcuDir}
+              placeholder="例如 D:\WeGameApps\英雄联盟（留空自动识别）"
+              onChange={(event) => setLcuDir(event.target.value)}
+            />
+            <button type="button" className="hex-btn ghost sm" onClick={() => saveLcuDir(lcuDir)}>
+              保存路径
+            </button>
+            {lcuDir.trim() && (
+              <button type="button" className="hex-btn ghost sm" onClick={() => saveLcuDir("")}>
+                清除
+              </button>
+            )}
+          </div>
           <label htmlFor="data-server">数据服务器</label>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <input
               id="data-server"
-              className="hex-select"
+              className="hex-input"
+              style={{ flex: 1 }}
               type="url"
               value={dataServer}
               placeholder="留空使用默认服务器"
@@ -618,7 +653,7 @@ export const SettingsHubView: React.FC<SettingsHubViewProps> = ({
             </span>
           )}
         </div>
-        <div style={{ padding: "0 4px" }}>
+        <div className="stack" style={{ gap: 0 }}>
           <label className="setting-row">
             <span>点击主窗口 × 时</span>
             <select
@@ -670,6 +705,6 @@ export const SettingsHubView: React.FC<SettingsHubViewProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 };

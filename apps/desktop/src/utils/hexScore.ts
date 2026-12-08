@@ -1,3 +1,5 @@
+import type React from "react";
+
 // Scoring shared with `scripts/import_aramhex.py` and `crates/shared-types/src/hex_score.rs`.
 // The three implementations are checked against the same test vectors.
 
@@ -57,23 +59,82 @@ export function formatLift(lift: number): string {
   return `本英雄出此装 ${lift >= 0 ? "+" : ""}${(lift * 100).toFixed(1)}%`;
 }
 
+export const FALLBACK_IMG = "/app-logo.png";
 const CDRAGON_BASE =
   "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default";
-const DDRAGON_VERSION = "15.1.1";
+export const DDRAGON_VERSION = "16.23.1";
 const DDRAGON_BASE = `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}`;
 
-export function getChampionIconUrl(heroId: string | number): string {
+const isNumericId = (v: string) => /^\d+$/.test(v);
+
+/** Square champion icon: DDragon by key when known, else CommunityDragon by numeric id. */
+export function getChampionIconUrl(heroId: string | number, ddragonKey?: string): string {
+  const key = (ddragonKey || "").trim();
+  if (key) return `${DDRAGON_BASE}/img/champion/${key}.png`;
   const idStr = String(heroId || "").trim();
-  if (!idStr || !/^\d+$/.test(idStr)) {
-    return "/app-logo.png";
-  }
+  if (!idStr || !isNumericId(idStr)) return FALLBACK_IMG;
   return `${CDRAGON_BASE}/v1/champion-icons/${idStr}.png`;
+}
+
+/** Full splash art: DDragon by key when known, else CommunityDragon by numeric id. */
+export function getChampionSplashUrl(heroId: string | number, ddragonKey?: string): string {
+  const key = (ddragonKey || "").trim();
+  if (key) return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${key}_0.jpg`;
+  const idStr = String(heroId || "").trim();
+  if (!idStr || !isNumericId(idStr)) return FALLBACK_IMG;
+  return `${CDRAGON_BASE}/v1/champion-splashes/${idStr}/${idStr}000.jpg`;
+}
+
+/**
+ * `onError` handler that walks through `fallbacks` in order, ending on the app logo.
+ * Each image keeps its own position in the chain, so a broken fallback never loops.
+ */
+export function imgFallback(...fallbacks: string[]) {
+  return (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    const chain = [...fallbacks, FALLBACK_IMG];
+    const step = Number(img.dataset.fallbackStep || "0");
+    if (step >= chain.length) return;
+    img.dataset.fallbackStep = String(step + 1);
+    img.src = chain[step];
+  };
+}
+
+/** Champion splash with CommunityDragon then logo as fallbacks. */
+export function splashSources(heroId: string | number, ddragonKey?: string) {
+  const primary = getChampionSplashUrl(heroId, ddragonKey);
+  const cdragon = getChampionSplashUrl(heroId);
+  return { src: primary, onError: imgFallback(...(primary === cdragon ? [] : [cdragon])) };
+}
+
+/** Champion icon with CommunityDragon then logo as fallbacks. */
+export function iconSources(heroId: string | number, ddragonKey?: string) {
+  const primary = getChampionIconUrl(heroId, ddragonKey);
+  const cdragon = getChampionIconUrl(heroId);
+  return { src: primary, onError: imgFallback(...(primary === cdragon ? [] : [cdragon])) };
+}
+
+/** Rarity label (棱彩/黄金/白银) → CSS modifier. */
+export function rarityClass(rarity: string | undefined): "prism" | "gold" | "silver" {
+  const r = rarity || "";
+  if (r.includes("棱彩") || /prism/i.test(r)) return "prism";
+  if (r.includes("黄金") || /gold/i.test(r)) return "gold";
+  return "silver";
+}
+
+export const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
+export const signedPct = (v: number, digits = 1) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(digits)}%`;
+
+/** Compact Chinese count: 9,866,110 → 986.6万; 817,533,350 → 8.18亿. */
+export function compactCount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}万`;
+  return n.toLocaleString();
 }
 
 export function getItemIconUrl(itemId: string | number): string {
   const idStr = String(itemId || "").trim();
-  if (!idStr || !/^\d+$/.test(idStr)) {
-    return "/app-logo.png";
-  }
+  if (!idStr || !isNumericId(idStr)) return FALLBACK_IMG;
   return `${DDRAGON_BASE}/img/item/${idStr}.png`;
 }

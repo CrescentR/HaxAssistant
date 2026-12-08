@@ -7,6 +7,7 @@ import {
   subscribeOverlayState,
   subscribeSettingsUpdated,
   subscribeShopHint,
+  tauriGetItemPlan,
   tauriGetOverlayState,
   tauriGetSettings,
   tauriResetOverlayPosition,
@@ -16,7 +17,7 @@ import {
   tauriZoomOverlay,
 } from "./api/tauriBridge";
 import { ShoppingBag } from "lucide-react";
-import type { AppSettings, OverlayStatePayload } from "./types/hexbox";
+import type { AppSettings, ItemPlan, OverlayStatePayload } from "./types/hexbox";
 import { OverlayApp, type OverlayKind } from "./overlays/OverlayApp";
 import "./styles/replica.css";
 
@@ -37,12 +38,20 @@ function resolveOverlayKind(): OverlayKind {
 /** Pointer travel (px) that turns a press on the launcher into a drag. */
 const DRAG_THRESHOLD = 4;
 
+const ORB_R = 21;
+const ORB_C = 2 * Math.PI * ORB_R;
+
 /**
- * The in-game shopping button. Its window is exactly the button, so it never
- * covers the game beyond it; a click toggles the panel, a drag moves it.
+ * The in-game shopping orb. Its window is exactly the orb, so it never covers
+ * the game beyond it; a click toggles the panel, a drag moves it. The outer ring
+ * fills as the current gold approaches the next planned item.
  */
-const ItemLauncher: React.FC<{ settings: AppSettings }> = ({ settings }) => {
+const ItemLauncher: React.FC<{ settings: AppSettings; liveState: OverlayStatePayload | null }> = ({
+  settings,
+  liveState,
+}) => {
   const [panelOpen, setPanelOpen] = useState(false);
+  const [plan, setPlan] = useState<ItemPlan | null>(null);
   const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
 
   useEffect(() => {
@@ -56,11 +65,35 @@ const ItemLauncher: React.FC<{ settings: AppSettings }> = ({ settings }) => {
     };
   }, []);
 
-  const label = panelOpen ? "收起出装推荐" : "打开出装推荐";
+  const goldKey = Math.floor((liveState?.currentGold ?? 0) / 25);
+  const ownedKey = (liveState?.ownedItemIds ?? []).join(",");
+  const hero = liveState?.heroName ?? "";
+  useEffect(() => {
+    if (!liveState?.liveGameReady) {
+      setPlan(null);
+      return;
+    }
+    let active = true;
+    tauriGetItemPlan({})
+      .then((p) => {
+        if (active) setPlan(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveState?.liveGameReady, hero, goldKey, ownedKey]);
+
+  const next = plan && plan.heroName === hero ? plan.nextItem : null;
+  const gold = liveState?.currentGold ?? 0;
+  const progress = next ? Math.max(0, Math.min(1, gold / Math.max(1, gold + (plan?.goldShort ?? 0)))) : 0;
+  const label = panelOpen ? "收起出装推荐" : next ? `打开出装推荐 · 下一件 ${next.itemName}` : "打开出装推荐";
+
   return (
     <button
       type="button"
-      className={`overlay-launcher ${panelOpen ? "open" : ""}`}
+      className={`prism-orb ${panelOpen ? "open" : ""}`}
       title={label}
       aria-label={label}
       aria-pressed={panelOpen}
@@ -90,7 +123,29 @@ const ItemLauncher: React.FC<{ settings: AppSettings }> = ({ settings }) => {
           .catch(() => {});
       }}
     >
-      <ShoppingBag size={20} aria-hidden="true" />
+      <svg className="ring-svg" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="orbGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#38E1D6" />
+            <stop offset="55%" stopColor="#638CFF" />
+            <stop offset="100%" stopColor="#A77BFF" />
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r={ORB_R} stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />
+        <circle
+          cx="24"
+          cy="24"
+          r={ORB_R}
+          stroke="url(#orbGrad)"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${ORB_C * progress} ${ORB_C}`}
+        />
+      </svg>
+      <span className="prism-orb-core">
+        <ShoppingBag size={16} aria-hidden="true" />
+      </span>
     </button>
   );
 };
@@ -154,16 +209,20 @@ const OverlayEntry: React.FC = () => {
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.closest("button") || !target.closest(".overlay-header")) return;
+    if (target.closest("button, input, select, a") || !target.closest(".hud-drag")) return;
     tauriStartOverlayDrag().catch(() => {});
   };
 
   if (kind === "item-launcher") {
-    return <ItemLauncher settings={settings} />;
+    return <ItemLauncher settings={settings} liveState={liveState} />;
   }
 
   if (!db) {
-    return <div className="overlay-card">正在初始化悬浮窗数据...</div>;
+    return (
+      <div className="hud">
+        <div className="hud-empty">正在初始化悬浮窗数据…</div>
+      </div>
+    );
   }
 
   return (

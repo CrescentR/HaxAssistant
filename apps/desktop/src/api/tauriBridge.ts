@@ -187,6 +187,18 @@ export async function tauriStartOverlayDrag(): Promise<void> {
   await invoke<void>("start_overlay_drag");
 }
 
+/** Toggle keyboard focus on the in-game item drawer (for typing in the search input on Windows). */
+export async function tauriSetFormulaItemOverlayKeyboardFocus(enabled: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke<void>("set_formula_item_overlay_keyboard_focus", { enabled });
+}
+
+/** Fit the current overlay window's height to its rendered content height. */
+export async function tauriFitOverlayContentHeight(contentHeight: number): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke<void>("fit_overlay_content_height", { contentHeight });
+}
+
 /** Ask the release server whether a newer HexBox exists. */
 export async function tauriCheckAppUpdate(): Promise<AppUpdateInfo | null> {
   if (!isTauriRuntime()) return null;
