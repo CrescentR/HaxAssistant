@@ -124,7 +124,8 @@ jobs:
               "overlay_layout.json",
               "player_markers.json",
               "player_encounters.json",
-              "augment_offer_stats.json"
+              "augment_offer_stats.json",
+              "match_offer_logs.json"
             )
             Get-ChildItem "data" -File -Filter "*.json" |
               Where-Object { $skipData -notcontains $_.Name } |
