@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 pub const ZOOM_MIN: u16 = 75;
 pub const ZOOM_MAX: u16 = 130;
@@ -16,7 +16,7 @@ pub const ZOOM_STEP: i32 = 5;
 
 /// (window label, base width, base height) at 100 % zoom; mirrors `tauri.conf.json`.
 pub const OVERLAYS: [(&str, f64, f64); 6] = [
-    ("augment-overlay", 980.0, 320.0),
+    ("augment-overlay", 980.0, 224.0),
     ("formula-item-overlay", 420.0, 420.0),
     ("champ-select-overlay", 420.0, 540.0),
     ("player-scores-overlay", 640.0, 240.0),
@@ -186,7 +186,8 @@ fn death_hint_default(win: &WebviewWindow) -> Option<PhysicalPosition<i32>> {
     ))
 }
 
-/// Position the augment overlay directly above the 3 or 4 OCR-detected card rects unless the user pinned it.
+/// Resize and position the augment overlay directly above the 3 or 4 OCR-detected card rects
+/// so each recommendation card spans pixel-accurately over its matching game card at any DPI/resolution.
 pub fn position_augment_above_cards(
     app: &AppHandle,
     store: &OverlayLayoutStore,
@@ -201,10 +202,40 @@ pub fn position_augment_above_cards(
     let min_x = card_rects.iter().map(|r| r.x).min().unwrap_or(0);
     let max_x = card_rects.iter().map(|r| r.x + r.width).max().unwrap_or(0);
     let min_y = card_rects.iter().map(|r| r.y).min().unwrap_or(0);
-    let Ok(size) = win.outer_size() else { return };
+    let span_w = max_x - min_x;
+    if span_w < 300 {
+        return;
+    }
+
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten());
+    let (mon_x, mon_y, mon_w, scale) = match monitor {
+        Some(m) => (
+            m.position().x,
+            m.position().y,
+            m.size().width as i32,
+            m.scale_factor(),
+        ),
+        None => (0, 0, 1920, 1.0),
+    };
+
+    let target_w = span_w.clamp(480, (mon_w - 16).max(480));
+    let target_h = win
+        .outer_size()
+        .map(|s| s.height as i32)
+        .unwrap_or_else(|_| (224.0 * scale).round() as i32)
+        .clamp((170.0 * scale).round() as i32, (280.0 * scale).round() as i32);
+
+    let _ = win.set_size(PhysicalSize::new(target_w as u32, target_h as u32));
+
+    let gap = (10.0 * scale).round() as i32;
     let center_x = (min_x + max_x) / 2;
-    let x = (center_x - size.width as i32 / 2).max(8);
-    let y = (min_y - size.height as i32 - 10).max(8);
+    let max_left = (mon_x + mon_w - target_w - 8).max(mon_x + 8);
+    let x = (center_x - target_w / 2).clamp(mon_x + 8, max_left);
+    let y = (min_y - target_h - gap).max(mon_y + 8);
     let _ = win.set_position(PhysicalPosition::new(x, y));
 }
 

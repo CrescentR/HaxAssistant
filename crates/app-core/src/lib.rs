@@ -617,12 +617,31 @@ impl HexBoxCore {
         } else {
             Vec::new()
         };
+        for round in &mut state.round_offers {
+            if let Some(ref p) = round.picked {
+                if !confirmed.contains(p) {
+                    round.picked = None;
+                }
+            }
+            if round.picked.is_none() {
+                if let Some(matched) = round
+                    .candidates
+                    .iter()
+                    .find(|c| confirmed.iter().any(|x| x == *c))
+                {
+                    round.picked = Some(matched.clone());
+                }
+            }
+        }
         state.confirmed_augments = confirmed;
         state.stage = (state.confirmed_augments.len() as u8 + 1).min(4);
         let saved = state.clone();
         drop(state);
         for name in new_picks {
             self.player_store.record_augment_pick(&name);
+        }
+        if !saved.round_offers.is_empty() {
+            self.persist_active_round_offers(&saved.hero_name, &saved.round_offers);
         }
         saved
     }
@@ -651,15 +670,25 @@ impl HexBoxCore {
     }
 
     pub fn confirm_ocr_augment(&self, name: &str) -> Result<OverlayStatePayload> {
+        let trimmed = name.trim();
         let state = {
             let mut state = self.overlay_state.write().unwrap();
-            if !state.live_game_ready
-                || !(3..=4).contains(&state.candidate_augments.len())
-                || !state.candidate_augments.iter().any(|candidate| candidate == name)
-            {
-                return Err(anyhow!("该强化已不在当前候选卡片中"));
+            if !state.live_game_ready {
+                return Err(anyhow!("当前不在进行中的对局"));
             }
-            if name.is_empty() || state.confirmed_augments.contains(&name.to_string())
+            let in_live_candidates = (3..=4).contains(&state.candidate_augments.len())
+                && state.candidate_augments.iter().any(|candidate| candidate == trimmed);
+            let in_unpicked_round = state
+                .round_offers
+                .iter()
+                .rev()
+                .find(|r| r.picked.is_none() && !r.candidates.is_empty())
+                .is_some_and(|r| r.candidates.iter().any(|c| c == trimmed));
+            if !in_live_candidates && !in_unpicked_round {
+                return Err(anyhow!("该强化已不在当前或上一轮待确认候选中"));
+            }
+            if trimmed.is_empty()
+                || state.confirmed_augments.iter().any(|x| x == trimmed)
                 || state.confirmed_augments.len() >= 4
             {
                 return Err(anyhow!("该强化已记录，或本局已记录四轮强化"));
@@ -669,25 +698,32 @@ impl HexBoxCore {
                 .round_offers
                 .iter_mut()
                 .rev()
-                .find(|r| r.candidates.iter().any(|c| c == name))
+                .find(|r| r.picked.is_none() && r.candidates.iter().any(|c| c == trimmed))
             {
-                round.picked = Some(name.to_string());
+                round.picked = Some(trimmed.to_string());
+            } else if let Some(round) = state
+                .round_offers
+                .iter_mut()
+                .rev()
+                .find(|r| r.candidates.iter().any(|c| c == trimmed))
+            {
+                round.picked = Some(trimmed.to_string());
             } else {
                 let cands = state.candidate_augments.clone();
                 state.round_offers.push(AugmentOfferRound {
                     stage: current_stage,
                     candidates: cands,
-                    picked: Some(name.to_string()),
+                    picked: Some(trimmed.to_string()),
                 });
             }
-            state.confirmed_augments.push(name.to_string());
+            state.confirmed_augments.push(trimmed.to_string());
             state.candidate_augments.clear();
             state.card_rects.clear();
-            state.stage = state.stage.saturating_add(1).min(4);
-            state.ocr_status = Some(format!("已标记本局选择：{name}"));
+            state.stage = (state.confirmed_augments.len() as u8 + 1).min(4);
+            state.ocr_status = Some(format!("已标记本局选择：{trimmed}"));
             state.clone()
         };
-        self.player_store.record_augment_pick(name);
+        self.player_store.record_augment_pick(trimmed);
         self.persist_active_round_offers(&state.hero_name, &state.round_offers);
         Ok(state)
     }

@@ -26,7 +26,7 @@
         "title": "HaxAssistant · 强化悬浮窗",
         "url": "overlay.html?overlay=augment",
         "width": 980,
-        "height": 320,
+        "height": 224,
         "decorations": false,
         "transparent": true,
         "shadow": false,

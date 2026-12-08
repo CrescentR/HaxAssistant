@@ -127,6 +127,184 @@ struct Planned {
     name: String,
     kind: &'static str,
     reason: String,
+    /// Alternative item IDs that satisfy the same unique-passive augment (e.g. Sunfire / Hollow Radiance).
+    satisfied_by: Vec<String>,
+}
+
+struct BoundAugmentItem {
+    id: String,
+    name: String,
+    reason: String,
+    satisfied_by: Vec<String>,
+}
+
+/// Official Riot augments whose game text explicitly upgrades or requires specific items.
+/// Item IDs are verified against `data/item_prices_v1.json`.
+fn explicit_augment_bound_items(
+    ds: &Dataset,
+    hero_name: &str,
+    enemy_lean: &str,
+    owned_ids: &[String],
+    confirmed_augments: &[String],
+) -> Vec<BoundAugmentItem> {
+    if confirmed_augments.is_empty() {
+        return Vec::new();
+    }
+    let champ = ds.find_champion(hero_name);
+    let roles = champ.map(|c| c.roles.as_slice()).unwrap_or(&[]);
+    let is_mage = roles.iter().any(|r| r == "法师" || r == "辅助");
+    let is_tank = roles.iter().any(|r| r == "坦克");
+    let is_assassin = roles.iter().any(|r| r == "刺客");
+    let core_ids: Vec<&str> = ds
+        .formula_build_for(hero_name)
+        .map(|b| b.core_items.iter().map(|it| it.id.as_str()).collect())
+        .unwrap_or_default();
+
+    let mut out = Vec::new();
+    let mut push_item = |id: &str, reason: String, alts: &[&str]| {
+        if out.iter().any(|x: &BoundAugmentItem| x.id == id) {
+            return;
+        }
+        let name = item_name(&ds.item_prices, id);
+        out.push(BoundAugmentItem {
+            id: id.to_string(),
+            name,
+            reason,
+            satisfied_by: alts.iter().map(|s| s.to_string()).collect(),
+        });
+    };
+
+    for raw in confirmed_augments {
+        let aug = ds.resolve_augment_alias(raw);
+        match aug.as_str() {
+            "升级：献祭" => {
+                // Sunfire Aegis (3068) and Hollow Radiance (6664) share the unique Immolate passive.
+                // Prefer Hollow Radiance vs magic-leaning teams (or if already owned), else Sunfire Aegis.
+                let owns_radiance = owned_ids.iter().any(|id| id == "6664");
+                let owns_sunfire = owned_ids.iter().any(|id| id == "3068");
+                let primary = if owns_radiance || (!owns_sunfire && enemy_lean == "magic") {
+                    "6664"
+                } else {
+                    "3068"
+                };
+                push_item(
+                    primary,
+                    "「升级：献祭」专属联动（日炎圣盾/璀璨回响二选一，献祭命中提供额外金币）"
+                        .to_string(),
+                    &["3068", "6664"],
+                );
+            }
+            "升级：中娅" => push_item(
+                "3157",
+                "「升级：中娅」专属升级装备".to_string(),
+                &["3157"],
+            ),
+            "升级：收集者" => push_item(
+                "6676",
+                "「升级：收集者」专属升级装备".to_string(),
+                &["6676"],
+            ),
+            "升级：无尽之刃" => push_item(
+                "3031",
+                "「升级：无尽之刃」专属升级装备".to_string(),
+                &["3031"],
+            ),
+            "升级：花晓之剑" => push_item(
+                "4011",
+                "「升级：花晓之剑」专属升级装备".to_string(),
+                &["4011"],
+            ),
+            "升级：贪欲九头蛇" => push_item(
+                "3074",
+                "「升级：贪欲九头蛇」专属升级装备".to_string(),
+                &["3074"],
+            ),
+            "升级：焚天" => push_item(
+                "6610",
+                "「升级：焚天」专属升级装备".to_string(),
+                &["6610"],
+            ),
+            "升级：死亡之舞" => push_item(
+                "6333",
+                "「升级：死亡之舞」专属升级装备".to_string(),
+                &["6333"],
+            ),
+            "升级：风暴狂涌" => push_item(
+                "4646",
+                "「升级：风暴狂涌」专属升级装备".to_string(),
+                &["4646"],
+            ),
+            "钢化你心" => push_item(
+                "3084",
+                "「钢化你心」任务核心装备（叠加心之钢层数触发奖励）".to_string(),
+                &["3084"],
+            ),
+            "沃格勒特的巫师帽" => {
+                push_item(
+                    "3089",
+                    "「沃格勒特的巫师帽」任务必需装备（1/2）".to_string(),
+                    &["3089"],
+                );
+                push_item(
+                    "3157",
+                    "「沃格勒特的巫师帽」任务必需装备（2/2）".to_string(),
+                    &["3157"],
+                );
+            }
+            "升级：耀光" => {
+                let sheen_pool = ["3078", "3100", "6662", "3508"];
+                let owned_sheen = sheen_pool
+                    .iter()
+                    .copied()
+                    .find(|id| owned_ids.iter().any(|o| o == id));
+                let core_sheen = sheen_pool
+                    .iter()
+                    .copied()
+                    .find(|id| core_ids.contains(id));
+                let chosen = owned_sheen
+                    .or(core_sheen)
+                    .unwrap_or(if is_mage {
+                        "3100"
+                    } else if is_tank {
+                        "6662"
+                    } else {
+                        "3078"
+                    });
+                push_item(
+                    chosen,
+                    "「升级：耀光」专属联动（耀光系成装触发强化效果）".to_string(),
+                    &sheen_pool,
+                );
+            }
+            "终极九头蛇" => {
+                let hydra_pool = ["3074", "3748", "6698", "6631"];
+                let owned_hydra = hydra_pool
+                    .iter()
+                    .copied()
+                    .find(|id| owned_ids.iter().any(|o| o == id));
+                let core_hydra = hydra_pool
+                    .iter()
+                    .copied()
+                    .find(|id| core_ids.contains(id));
+                let chosen = owned_hydra
+                    .or(core_hydra)
+                    .unwrap_or(if is_tank {
+                        "3748"
+                    } else if is_assassin {
+                        "6698"
+                    } else {
+                        "3074"
+                    });
+                push_item(
+                    chosen,
+                    "「终极九头蛇」专属联动（九头蛇系成装触发强化效果）".to_string(),
+                    &hydra_pool,
+                );
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn item_id_string(val: &serde_json::Value) -> Option<String> {
@@ -201,6 +379,7 @@ fn planned_sequence(
     ds: &Dataset,
     hero_name: &str,
     enemy_names: &[String],
+    owned_ids: &[String],
     confirmed_augments: &[String],
 ) -> Vec<Planned> {
     let mut seq: Vec<Planned> = Vec::new();
@@ -214,26 +393,58 @@ fn planned_sequence(
             name: it.name.clone(),
             kind: "starter",
             reason: "出门装".to_string(),
+            satisfied_by: Vec::new(),
         });
     }
 
-    let aug_items = augment_paired_items(ds, hero_name, confirmed_augments);
-    let mut aug_by_id: HashMap<String, (String, f64)> = HashMap::new();
-    let mut extra_aug_items: Vec<Planned> = Vec::new();
-    for (id, name, aug_name, wr) in aug_items {
-        if build.core_items.iter().any(|c| c.id == id) {
-            aug_by_id.insert(id, (aug_name, wr));
+    let counter = analyze_enemy_counter(ds, hero_name, enemy_names);
+    let direct_aug_items =
+        explicit_augment_bound_items(ds, hero_name, &counter.lean, owned_ids, confirmed_augments);
+    let stat_aug_items = augment_paired_items(ds, hero_name, confirmed_augments);
+
+    let mut aug_by_id: HashMap<String, (String, Vec<String>, bool)> = HashMap::new();
+    let mut priority_direct_items: Vec<Planned> = Vec::new();
+    let mut extra_stat_aug_items: Vec<Planned> = Vec::new();
+
+    for bound in direct_aug_items {
+        if build.core_items.iter().any(|c| c.id == bound.id) {
+            aug_by_id.insert(bound.id, (bound.reason, bound.satisfied_by, true));
         } else {
-            extra_aug_items.push(Planned {
+            priority_direct_items.push(Planned {
+                id: bound.id,
+                name: bound.name,
+                kind: "augment",
+                reason: bound.reason,
+                satisfied_by: bound.satisfied_by,
+            });
+        }
+    }
+    for (id, name, aug_name, wr) in stat_aug_items {
+        if aug_by_id.contains_key(&id) || priority_direct_items.iter().any(|p| p.id == id) {
+            continue;
+        }
+        let reason = format!("因已选「{aug_name}」推荐（搭配胜率 {:.1}%）", wr * 100.0);
+        if build.core_items.iter().any(|c| c.id == id) {
+            aug_by_id.insert(id, (reason, Vec::new(), false));
+        } else {
+            extra_stat_aug_items.push(Planned {
                 id,
                 name,
                 kind: "augment",
-                reason: format!("因已选「{aug_name}」推荐（搭配胜率 {:.1}%）", wr * 100.0),
+                reason,
+                satisfied_by: Vec::new(),
             });
         }
     }
 
-    let counter = analyze_enemy_counter(ds, hero_name, enemy_names);
+    // Slot direct item-upgrade augments (e.g. 升级：献祭 → 日炎圣盾/璀璨回响) at the front
+    // of the core sequence so they immediately become the top build priority.
+    for aug_it in priority_direct_items {
+        if !seq.iter().any(|p| p.id == aug_it.id) {
+            seq.push(aug_it);
+        }
+    }
+
     let mut after_core: HashMap<usize, Planned> = HashMap::new();
     let mut slot = |position: usize, suggestion: Option<&shared_types::EnemyCounterItemSuggestion>| {
         if let Some(s) = suggestion {
@@ -244,6 +455,7 @@ fn planned_sequence(
                     name: s.item_name.clone(),
                     kind: "counter",
                     reason: s.reason.clone(),
+                    satisfied_by: Vec::new(),
                 },
             );
         }
@@ -264,52 +476,62 @@ fn planned_sequence(
                     name: b.name.clone(),
                     kind: "counter",
                     reason: format!("鞋子{record}"),
+                    satisfied_by: Vec::new(),
                 },
             );
         }
     }
 
+    // Emit any core item upgraded by a direct augment first, then remaining core items.
+    let mut core_ordered: Vec<(usize, &shared_types::FormulaItemRef)> =
+        build.core_items.iter().enumerate().collect();
+    core_ordered.sort_by_key(|(idx, it)| {
+        let is_direct = aug_by_id.get(&it.id).map(|x| x.2).unwrap_or(false);
+        (!is_direct, *idx)
+    });
+
     let mut inserted_extra_aug = false;
-    for (index, it) in build.core_items.iter().enumerate() {
-        let (kind, reason) = if let Some((aug_name, wr)) = aug_by_id.get(&it.id) {
-            (
-                "augment",
-                format!("因已选「{aug_name}」优先核心（搭配胜率 {:.1}%）", wr * 100.0),
-            )
+    for (slot_pos, (orig_idx, it)) in core_ordered.into_iter().enumerate() {
+        let (kind, reason, satisfied_by) = if let Some((r, alts, _)) = aug_by_id.get(&it.id) {
+            ("augment", r.clone(), alts.clone())
         } else {
             (
                 "core",
                 match (it.games, it.win_rate) {
                     (Some(g), Some(wr)) => {
-                        format!("核心第 {} 件（{g} 场，胜率 {:.1}%）", index + 1, wr * 100.0)
+                        format!("核心第 {} 件（{g} 场，胜率 {:.1}%）", orig_idx + 1, wr * 100.0)
                     }
-                    _ => format!("核心第 {} 件", index + 1),
+                    _ => format!("核心第 {} 件", orig_idx + 1),
                 },
+                Vec::new(),
             )
         };
-        seq.push(Planned {
-            id: it.id.clone(),
-            name: it.name.clone(),
-            kind,
-            reason,
-        });
-        if let Some(extra) = after_core.remove(&(index + 1)) {
+        if !seq.iter().any(|p| p.id == it.id) {
+            seq.push(Planned {
+                id: it.id.clone(),
+                name: it.name.clone(),
+                kind,
+                reason,
+                satisfied_by,
+            });
+        }
+        if let Some(extra) = after_core.remove(&(slot_pos + 1)) {
             let duplicate = seq.iter().any(|p| p.id == extra.id);
             if !duplicate {
                 seq.push(extra);
             }
         }
-        // Slot newly introduced augment-paired legendary item right after 1st core + boots.
-        if index == 0 && !inserted_extra_aug && !extra_aug_items.is_empty() {
+        // Slot statistical augment-paired legendary item right after 1st core + boots.
+        if slot_pos == 0 && !inserted_extra_aug && !extra_stat_aug_items.is_empty() {
             inserted_extra_aug = true;
-            for aug_it in extra_aug_items.drain(..) {
+            for aug_it in extra_stat_aug_items.drain(..) {
                 if !seq.iter().any(|p| p.id == aug_it.id) {
                     seq.push(aug_it);
                 }
             }
         }
     }
-    for aug_it in extra_aug_items {
+    for aug_it in extra_stat_aug_items {
         if !seq.iter().any(|p| p.id == aug_it.id) {
             seq.push(aug_it);
         }
@@ -347,13 +569,13 @@ pub fn plan_item_order_with_augments(
         ..ItemPlan::default()
     };
 
-    let sequence = planned_sequence(ds, hero_name, enemy_names, confirmed_augments);
+    let owned_ids: Vec<String> = owned_item_ids.iter().map(|id| id.to_string()).collect();
+    let sequence = planned_sequence(ds, hero_name, enemy_names, &owned_ids, confirmed_augments);
     if sequence.is_empty() {
         plan.note = "暂无该英雄的公式出装数据".to_string();
         return plan;
     }
 
-    let owned_ids: Vec<String> = owned_item_ids.iter().map(|id| id.to_string()).collect();
     let owns_boots = owned_ids.iter().any(|id| builds_from(prices, id, BOOTS_ID));
     // Starters are skipped once the inventory is worth more than they are:
     // by then they have been bought or built into something else.
@@ -375,8 +597,20 @@ pub fn plan_item_order_with_augments(
         let total_cost = prices.get(&planned.id).map(|p| p.total).unwrap_or(0);
         let is_boots_upgrade = planned.kind == "counter" && builds_from(prices, &planned.id, BOOTS_ID);
 
+        let satisfied_alt = !planned.satisfied_by.is_empty()
+            && planned
+                .satisfied_by
+                .iter()
+                .any(|alt| owned_ids.iter().any(|o| o == alt));
         let (owned, remaining) = if planned.kind == "starter" && past_starters {
             let _ = take(&mut inv, &planned.id);
+            (true, 0)
+        } else if satisfied_alt {
+            for alt in &planned.satisfied_by {
+                if take(&mut inv, alt) {
+                    break;
+                }
+            }
             (true, 0)
         } else if is_boots_upgrade
             && owns_boots
@@ -570,5 +804,31 @@ mod tests {
         assert!(aug_step.is_some(), "命运之武器 should promote a real paired item");
         let step = aug_step.unwrap();
         assert!(step.reason.contains("命运之武器"));
+
+        // Direct item-upgrade augment: 升级：献祭 recommends Sunfire (3068) or Hollow Radiance (6664)
+        let immolate_plan = plan_item_order_with_augments(
+            &ds,
+            "诺克萨斯之手",
+            1000.0,
+            &[6697, 3111], // owns Hubris + Mercs (past starters)
+            &[],
+            &["升级：献祭".to_string()],
+        );
+        let next = immolate_plan.next_item.as_ref().expect("next item should be immolate item");
+        assert_eq!(next.kind, "augment");
+        assert!(next.item_id == "3068" || next.item_id == "6664");
+        assert!(next.reason.contains("升级：献祭"));
+
+        // Owning Hollow Radiance (6664) marks 升级：献祭 satisfied
+        let done_plan = plan_item_order_with_augments(
+            &ds,
+            "诺克萨斯之手",
+            1000.0,
+            &[6697, 3111, 6664],
+            &[],
+            &["升级：献祭".to_string()],
+        );
+        let immolate_step = done_plan.steps.iter().find(|s| s.kind == "augment").unwrap();
+        assert!(immolate_step.owned);
     }
 }

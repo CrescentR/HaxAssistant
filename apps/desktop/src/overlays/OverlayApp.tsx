@@ -44,17 +44,36 @@ const ChampIcon: React.FC<{ ch?: ChampionSummary }> = ({ ch }) => {
   return <img src={icon.src} onError={icon.onError} alt="" />;
 };
 
-/** Positions 3 or 4 cards like the game's own cards when the host reports their rects. */
+/**
+ * Positions 3 or 4 cards uniformly above the game's own cards using a single
+ * median card width centered over each detected card's horizontal midpoint,
+ * so all badges share the exact same width, height, and top/bottom baseline.
+ */
 function rectLayout(rects: ScreenRect[] | undefined): React.CSSProperties[] | null {
   if (!rects || (rects.length !== 3 && rects.length !== 4) || rects.some((r) => !(r.width > 0))) return null;
   const left = Math.min(...rects.map((r) => r.x));
   const right = Math.max(...rects.map((r) => r.x + r.width));
   const span = right - left;
   if (!(span > 0)) return null;
-  return rects.map((r) => ({
-    left: `${((r.x - left) / span) * 100}%`,
-    width: `${(r.width / span) * 100}%`,
-  }));
+
+  const centers = rects.map((r) => r.x + r.width * 0.5);
+  const sortedWidths = [...rects.map((r) => r.width)].sort((a, b) => a - b);
+  const medianW = sortedWidths[Math.floor(sortedWidths.length / 2)];
+  let minCenterGap = span;
+  for (let i = 1; i < centers.length; i++) {
+    minCenterGap = Math.min(minCenterGap, Math.abs(centers[i] - centers[i - 1]));
+  }
+  const uniformW = Math.min(medianW, minCenterGap * 0.92);
+  const widthPct = Math.min(100 / rects.length - 1, (uniformW / span) * 100);
+
+  return centers.map((cx) => {
+    const rawLeftPct = ((cx - uniformW * 0.5 - left) / span) * 100;
+    const clampedLeft = Math.max(0, Math.min(100 - widthPct, rawLeftPct));
+    return {
+      left: `${clampedLeft.toFixed(2)}%`,
+      width: `${widthPct.toFixed(2)}%`,
+    };
+  });
 }
 
 export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "", valueMode = "balanced", liveState }) => {
@@ -70,8 +89,23 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
   const [selectionError, setSelectionError] = useState("");
   const [itemTab, setItemTab] = useState<"formula" | "counter">("formula");
   const [augQuery, setAugQuery] = useState("");
+  const [dismissedRoundSig, setDismissedRoundSig] = useState("");
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const lastFitHeightRef = useRef<number>(0);
+
+  const lastUnpickedRound = useMemo(() => {
+    const rounds = liveState?.roundOffers ?? [];
+    for (let i = rounds.length - 1; i >= 0; i--) {
+      if (!rounds[i].picked && rounds[i].candidates.length > 0) {
+        return rounds[i];
+      }
+    }
+    return null;
+  }, [liveState?.roundOffers]);
+
+  const unpickedRoundSig = lastUnpickedRound
+    ? `${lastUnpickedRound.stage}:${lastUnpickedRound.candidates.join("|")}`
+    : "";
 
   // Smoothly auto-fit `formula-item-overlay` height to its rendered DOM content
   useEffect(() => {
@@ -89,7 +123,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
     const ro = new ResizeObserver(fit);
     ro.observe(node);
     return () => ro.disconnect();
-  }, [kind, itemTab, augQuery, confirmedAugments.length, candidateAugments.length]);
+  }, [kind, itemTab, augQuery, confirmedAugments.length, candidateAugments.length, unpickedRoundSig, dismissedRoundSig]);
 
   // Ensure Windows non-activating mode is always restored if the item drawer unmounts
   useEffect(() => {
@@ -220,7 +254,13 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
           .filter((a) => a.augment_name.toLowerCase().includes(q) && !confirmedAugments.includes(a.augment_name))
           .slice(0, 6)
       : [];
-    const pendingCands = candidateAugments.filter((n) => !confirmedAugments.includes(n));
+    const pendingFromLive = candidateAugments.filter((n) => !confirmedAugments.includes(n));
+    const pendingFromLastRound =
+      pendingFromLive.length === 0 && lastUnpickedRound && unpickedRoundSig !== dismissedRoundSig
+        ? lastUnpickedRound.candidates.filter((n) => !confirmedAugments.includes(n))
+        : [];
+    const pendingCands = pendingFromLive.length > 0 ? pendingFromLive : pendingFromLastRound;
+    const showingLastRound = pendingFromLive.length === 0 && pendingFromLastRound.length > 0;
     const steps = plan?.steps.filter((st) => st.kind !== "starter" || !st.owned) ?? [];
     const nextId = plan?.nextItem?.itemId;
     const formulaItems = formula?.coreItems ?? [];
@@ -286,8 +326,19 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
 
           <div className="hud-sec">
             <div className="hud-lbl">
-              <span>刚才选了哪个？点一下记录</span>
-              <span>已选 {confirmedAugments.length}</span>
+              <span>{showingLastRound ? "上一轮选了哪个？点一下联动出装" : "刚才选了哪个？点一下记录"}</span>
+              <span className="row" style={{ gap: 6 }}>
+                <span>已选 {confirmedAugments.length}</span>
+                {showingLastRound && (
+                  <button
+                    type="button"
+                    className="hud-mini-link"
+                    onClick={() => setDismissedRoundSig(unpickedRoundSig)}
+                  >
+                    忽略
+                  </button>
+                )}
+              </span>
             </div>
             <div className="chip-wrap">
               {confirmedAugments.map((n) => (
