@@ -96,12 +96,17 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
   const lastUnpickedRound = useMemo(() => {
     const rounds = liveState?.roundOffers ?? [];
     for (let i = rounds.length - 1; i >= 0; i--) {
-      if (!rounds[i].picked && rounds[i].candidates.length > 0) {
-        return rounds[i];
+      const r = rounds[i];
+      if (
+        !r.picked &&
+        r.candidates.length > 0 &&
+        !r.candidates.some((c) => confirmedAugments.includes(c))
+      ) {
+        return r;
       }
     }
     return null;
-  }, [liveState?.roundOffers]);
+  }, [liveState?.roundOffers, confirmedAugments]);
 
   const unpickedRoundSig = lastUnpickedRound
     ? `${lastUnpickedRound.stage}:${lastUnpickedRound.candidates.join("|")}`
@@ -171,7 +176,13 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
 
   const confirm = (name: string) => {
     setSelectionError("");
-    tauriConfirmOcrAugment(name).catch((err) => setSelectionError(String(err)));
+    // Try `confirm_ocr_augment` first (hides the card overlay and binds the round);
+    // fall back to `set_manual_augment_selection` so post-pick clicks never fail.
+    tauriConfirmOcrAugment(name).catch(() =>
+      tauriSetManualAugmentSelection([...confirmedAugments, name]).catch((err) =>
+        setSelectionError(String(err))
+      )
+    );
   };
   const setConfirmed = (next: string[]) => {
     setSelectionError("");
