@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
-import { Activity, History, LayoutGrid, Settings, Users, X } from "lucide-react";
+import { Activity, History, LayoutGrid, Moon, Settings, Sun, Users, X } from "lucide-react";
 import {
   loadDatabase,
   loadSettings,
@@ -37,7 +37,9 @@ import { KaiheiView } from "./views/KaiheiView";
 import { PersonalHistoryView } from "./views/PersonalHistoryView";
 import { SettingsHubView } from "./views/SettingsHubView";
 import { OverlayApp, type OverlayKind } from "./overlays/OverlayApp";
+import { buildDemoOverlayState, DEMO_HISTORY_ENABLED } from "./dev/demoHistory";
 import "./styles/replica.css";
+import "./styles/piltover.css";
 
 type NavKey = "ongoing" | "heroes" | "review" | "kaihei" | "settings";
 
@@ -49,10 +51,9 @@ const NAV_ITEMS: Array<{ key: NavKey; label: string; icon: React.ReactNode }> = 
   { key: "settings", label: "设置", icon: <Settings size={15} /> },
 ];
 
-const THEMES: Array<{ key: ThemeKey; label: string; swatch: string }> = [
-  { key: "frost", label: "霜境", swatch: "sw-frost" },
-  { key: "prism-dark", label: "极夜", swatch: "sw-dark" },
-  { key: "jade", label: "青瓷", swatch: "sw-jade" },
+const THEMES: Array<{ key: ThemeKey; label: string; icon: React.ReactNode }> = [
+  { key: "brass", label: "日间 · 铜钟纸面", icon: <Sun size={14} /> },
+  { key: "brass-night", label: "夜间 · 暗铜石板", icon: <Moon size={14} /> },
 ];
 
 const PHASE_LABELS: Record<string, string> = {
@@ -68,11 +69,19 @@ const PHASE_LABELS: Record<string, string> = {
   WaitingForStats: "等待结算",
 };
 
-const PrismLogo: React.FC = () => (
-  <div className="prism-logo" aria-hidden="true">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-      <path d="M12 2L21 7.2V16.8L12 22L3 16.8V7.2L12 2Z" />
-      <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="currentColor" fillOpacity="0.28" />
+/** Brass horology badge: an octagonal gear ring around a hextech core. */
+const GearLogo: React.FC = () => (
+  <div className="gear-logo" aria-hidden="true">
+    <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+      <g stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round">
+        {Array.from({ length: 8 }, (_, i) => (
+          <rect key={i} x="17.6" y="2.2" width="4.8" height="6" rx="1" transform={`rotate(${i * 45} 20 20)`} fill="currentColor" />
+        ))}
+        <circle cx="20" cy="20" r="12.5" fill="var(--glass-strong)" />
+      </g>
+      <circle cx="20" cy="20" r="8.2" stroke="currentColor" strokeWidth="1.2" strokeDasharray="1.6 1.6" />
+      <path d="M20 13.6L25.2 16.8V23.2L20 26.4L14.8 23.2V16.8L20 13.6Z" fill="currentColor" fillOpacity="0.9" />
+      <circle cx="20" cy="20" r="2.2" fill="var(--glass-strong)" />
     </svg>
   </div>
 );
@@ -226,11 +235,12 @@ const App: React.FC = () => {
 
       <header className="topbar">
         <div className="brand-lockup">
-          <PrismLogo />
+          <GearLogo />
           <div className="brand-text-col">
             <span className="brand-title">HaxAssistant</span>
-            <span className="brand-sub">Patch {db?.patch ?? "—"} · ARAM Mayhem</span>
+            <span className="brand-sub">海克斯大乱斗助手</span>
           </div>
+          <span className="patch-chip">Patch {db?.patch ?? "—"} · ARAM Mayhem</span>
         </div>
 
         <nav className="island-dock" aria-label="主导航">
@@ -262,10 +272,10 @@ const App: React.FC = () => {
                 aria-checked={theme === t.key}
                 className={`theme-btn ${theme === t.key ? "active" : ""}`}
                 title={t.label}
+                aria-label={t.label}
                 onClick={() => handleUpdateSettings({ appearance_mode: t.key })}
               >
-                <span className={`sw ${t.swatch}`} />
-                <span className="lbl">{t.label}</span>
+                {t.icon}
               </button>
             ))}
           </div>
@@ -408,7 +418,9 @@ const App: React.FC = () => {
                 <OverlayApp
                   kind={overlayPreview}
                   db={db}
-                  liveState={liveOverlayState ?? undefined}
+                  liveState={
+                    liveOverlayState ?? (DEMO_HISTORY_ENABLED && !desktop ? buildDemoOverlayState(db) : undefined)
+                  }
                   valueMode={settings.augment_value_mode}
                 />
               </div>

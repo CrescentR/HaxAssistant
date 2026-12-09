@@ -519,21 +519,20 @@ const SETTINGS_KEY = "hexbox:replica:settings:v1";
 export const SETTINGS_SCHEMA_VERSION = 1;
 const MARKERS_KEY = "hexbox:replica:markers:v1";
 
-/** Maps any stored `appearance_mode` (including legacy light/dark) to a v2 theme. */
+/** Maps any stored `appearance_mode` (including v1/v2 values) to a v3 theme. */
 export function resolveTheme(mode: string | undefined | null): ThemeKey {
   switch ((mode || "").trim()) {
+    case "brass-night":
     case "prism-dark":
     case "dark":
-      return "prism-dark";
-    case "jade":
-      return "jade";
+      return "brass-night";
     default:
-      return "frost";
+      return "brass";
   }
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  appearance_mode: "frost",
+  appearance_mode: "brass",
   augment_hotkey: "F8",
   item_overlay_hotkey: "F7",
   auto_show_overlay: true,

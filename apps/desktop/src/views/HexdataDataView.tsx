@@ -14,6 +14,7 @@ import {
   signedPct,
   splashSources,
 } from "../utils/hexScore";
+import { GaugeRing, SecTitle, SkillKeycaps, TierBadge } from "./brassParts";
 
 interface Props {
   db: LoadedHexBoxDatabase;
@@ -98,7 +99,7 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
           </span>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="榜单">
+        <div className="segmented board-switch" role="tablist" aria-label="榜单">
           <button
             role="tab"
             aria-selected={board === "heroes"}
@@ -143,13 +144,14 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
             })}
           </div>
         </div>
-        <div className="segmented" aria-label="排序">
+        <div className="sort-links" aria-label="排序">
+          <span className="sort-lbl">排序</span>
           {SORTS.map(([k, lbl]) => {
             const on = board === "heroes" ? heroSort === k : augSort === k;
             return (
               <button
                 key={k}
-                className={`seg-btn ${on ? "active" : ""}`}
+                className={`sort-link ${on ? "active" : ""}`}
                 onClick={() => (board === "heroes" ? setHeroSort(k) : setAugSort(k))}
               >
                 {lbl}
@@ -158,6 +160,14 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
           })}
         </div>
 
+        <div className="roster-head" aria-hidden="true">
+          <span>#</span>
+          <span />
+          <span>名称</span>
+          <span>胜率</span>
+          <span>{board === "heroes" ? "登场" : "选取"}</span>
+          <span>TIER</span>
+        </div>
         <div className="roster-list">
           {board === "heroes" &&
             heroes.map((h, idx) => {
@@ -174,22 +184,25 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
                   <span className="h-rank">{String(idx + 1).padStart(2, "0")}</span>
                   <span className="h-pic-wrap">
                     <img className="h-pic" src={icon.src} onError={icon.onError} alt="" loading="lazy" />
-                    <span className="h-tier-dot">{tier.label}</span>
                   </span>
                   <span className="h-info">
                     <span className="h-name-row">
                       <span className="h-cn">{h.hero}</span>
-                      <span className="h-role-txt">{h.roles?.join("/")}</span>
                     </span>
-                    <span className="h-sub-meta">
-                      <span>{compactCount(h.games)}场</span>
-                      <span>指数 {tier.tier === "insufficient" ? "—" : h.hex_score.toFixed(1)}</span>
+                    <span className="h-en">{(h.ddragon_key || "").toUpperCase() || h.roles?.join("/")}</span>
+                    <span className="h-score-bar" title={`HexScore ${h.hex_score.toFixed(1)}`}>
+                      <span style={{ width: `${tier.tier === "insufficient" ? 0 : Math.max(4, ((h.hex_score - 30) / 69) * 100)}%` }} />
                     </span>
                   </span>
                   <span className="h-wr-block">
                     <div className="h-wr-num">{pct(h.win_rate)}</div>
-                    <div className="h-pick-mini">登场 {pct(h.pick_rate)}</div>
+                    <div className="h-pick-mini">胜率</div>
                   </span>
+                  <span className="h-wr-block">
+                    <div className="h-pk-num">{pct(h.pick_rate)}</div>
+                    <div className="h-pick-mini">登场</div>
+                  </span>
+                  <TierBadge tier={tier} />
                 </button>
               );
             })}
@@ -205,23 +218,26 @@ export const HexdataDataView: React.FC<Props> = ({ db, onSelectHero }) => {
                   onClick={() => setActiveAugId(a.id)}
                 >
                   <span className="h-rank">{String(idx + 1).padStart(2, "0")}</span>
-                  <span className="h-pic-wrap" style={{ display: "grid", placeItems: "center" }}>
+                  <span className={`h-pic-wrap aug-gem-cell ${rarityClass(a.rarity)}`}>
                     <span className={`rarity-gem ${rarityClass(a.rarity)}`} style={{ width: 16, height: 16 }} />
                   </span>
                   <span className="h-info">
                     <span className="h-name-row">
                       <span className="h-cn">{a.augment_name}</span>
-                      <span className="h-role-txt">{a.rarity}</span>
                     </span>
-                    <span className="h-sub-meta">
-                      <span>{compactCount(a.games)}场</span>
-                      <span>{tier.label}</span>
+                    <span className="h-en">
+                      {a.rarity} · {compactCount(a.games)}场
                     </span>
                   </span>
                   <span className="h-wr-block">
                     <div className="h-wr-num">{a.games > 0 ? pct(a.win_rate) : "—"}</div>
-                    <div className="h-pick-mini">选取 {pct(a.pick_rate, 2)}</div>
+                    <div className="h-pick-mini">胜率</div>
                   </span>
+                  <span className="h-wr-block">
+                    <div className="h-pk-num">{pct(a.pick_rate, 2)}</div>
+                    <div className="h-pick-mini">选取</div>
+                  </span>
+                  <TierBadge tier={tier} />
                 </button>
               );
             })}
@@ -272,9 +288,13 @@ const HeroSpotlight: React.FC<{
 
   return (
     <>
-      <div className="hero-cinema-card">
+      <div className="hero-cinema-card framed">
         <img key={splash.src} className="cinema-img" src={splash.src} onError={splash.onError} alt="" />
         <div className="cinema-scrim" />
+        <span className="frame-corner tl" />
+        <span className="frame-corner tr" />
+        <span className="frame-corner bl" />
+        <span className="frame-corner br" />
         <div className="cinema-top">
           <span className="frosted-tag prism">
             NO.{String(rank).padStart(2, "0")} · {tier.label}
@@ -291,16 +311,25 @@ const HeroSpotlight: React.FC<{
           </div>
           <div className="cinema-kpis">
             <div className="cinema-kpi-box">
-              <div className="ck-lbl">全服胜率</div>
-              <div className="ck-val highlight">{pct(hero.win_rate)}</div>
+              <GaugeRing value={Math.min(1, Math.max(0, (hero.win_rate - 0.4) / 0.2))} size={40} />
+              <div>
+                <div className="ck-lbl">全服胜率</div>
+                <div className="ck-val highlight">{pct(hero.win_rate)}</div>
+              </div>
             </div>
             <div className="cinema-kpi-box">
-              <div className="ck-lbl">登场率</div>
-              <div className="ck-val">{pct(hero.pick_rate)}</div>
+              <GaugeRing value={Math.min(1, hero.pick_rate / 0.15)} size={40} />
+              <div>
+                <div className="ck-lbl">登场率</div>
+                <div className="ck-val">{pct(hero.pick_rate)}</div>
+              </div>
             </div>
             <div className="cinema-kpi-box">
-              <div className="ck-lbl">综合指数</div>
-              <div className="ck-val">{tier.tier === "insufficient" ? "—" : hero.hex_score.toFixed(1)}</div>
+              <GaugeRing value={tier.tier === "insufficient" ? 0 : (hero.hex_score - 30) / 69} size={40} />
+              <div>
+                <div className="ck-lbl">综合指数</div>
+                <div className="ck-val">{tier.tier === "insufficient" ? "—" : hero.hex_score.toFixed(1)}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -309,7 +338,7 @@ const HeroSpotlight: React.FC<{
       <div className="bento-sub-grid">
         <div className="glass-card">
           <div className="gc-head">
-            <span className="gc-title">海克斯核心构筑</span>
+            <SecTitle cn="核心推荐海克斯" en="Top 5 Augments" />
             <span className="gc-sub">按本英雄评分排序</span>
           </div>
           <div className="aug-stack">
@@ -318,10 +347,11 @@ const HeroSpotlight: React.FC<{
               const t = getRowTierMeta(row.hex_score, row.games);
               return (
                 <div key={row.augment_id} className={`aug-tile ${rarityClass(row.rarity)}`}>
+                  <TierBadge tier={t} className="sm" />
                   <div className="aug-t-main">
                     <div className="aug-t-name">{row.augment_name}</div>
                     <div className="aug-t-note">
-                      {row.rarity} · 胜率 {pct(row.win_rate)} · {compactCount(row.games)}场
+                      #{i + 1} · {row.rarity} · 胜率 {pct(row.win_rate)} · {compactCount(row.games)}场
                     </div>
                   </div>
                   <div className="aug-t-right">
@@ -329,7 +359,7 @@ const HeroSpotlight: React.FC<{
                       {signedPct(row.delta_win_rate)}
                     </div>
                     <div className="aug-t-rank">
-                      #{i + 1} · {t.label} {row.hex_score.toFixed(1)}
+                      HexScore {row.hex_score.toFixed(1)}
                     </div>
                   </div>
                 </div>
@@ -340,20 +370,20 @@ const HeroSpotlight: React.FC<{
 
         <div className="glass-card">
           <div className="gc-head">
-            <span className="gc-title">主流公式出装</span>
+            <SecTitle cn="主流公式出装 & 技能加点" en="Build · Skills" />
             <span className="gc-sub">{formula?.label || "暂无出装数据"}</span>
           </div>
           <div className="skill-pill-row">
-            <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>技能加点</span>
             {skill?.order ? (
-              <div className="skill-keys">
-                <span className="kcap main">{skill.order[0]}</span>
-                <span>›</span>
-                <span className="kcap">{skill.order[1]}</span>
-                <span style={{ marginLeft: 4 }}>胜率 {pct(skill.win_rate)}</span>
-              </div>
+              <>
+                <SkillKeycaps order={skill.order} />
+                <div className="skill-cap-note">
+                  <span className="sec-en">Skills</span>
+                  <span>技能加点 · 胜率 {pct(skill.win_rate)}</span>
+                </div>
+              </>
             ) : (
-              <span className="muted">—</span>
+              <span className="muted">暂无技能加点数据</span>
             )}
           </div>
           {buildItems.length > 0 ? (

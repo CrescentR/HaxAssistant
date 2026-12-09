@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, ArrowRight, Flame, RefreshCw, ShieldAlert, Trophy, Users, Wifi, WifiOff } from "lucide-react";
 import { evaluateAugmentOffer, type LoadedHexBoxDatabase } from "../api/dataService";
 import { isTauriRuntime, tauriGetMatchHistory, tauriGetPostgameReview } from "../api/tauriBridge";
+import { buildDemoHistory, buildDemoReview, DEMO_HISTORY_ENABLED } from "../dev/demoHistory";
 import type {
   ChampionSummary,
   MatchHistoryEntry,
@@ -81,7 +82,8 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
   matchCount = 30,
   embedded = false,
 }) => {
-  const [status, setStatus] = useState<LoadStatus>(() => (isTauriRuntime() ? "loading" : "unsupported"));
+  const demo = DEMO_HISTORY_ENABLED && !isTauriRuntime();
+  const [status, setStatus] = useState<LoadStatus>(() => (isTauriRuntime() || demo ? "loading" : "unsupported"));
   const [matches, setMatches] = useState<MatchHistoryEntry[]>([]);
   const [source, setSource] = useState<string | null>(null);
   const [summonerName, setSummonerName] = useState<string | null>(null);
@@ -118,6 +120,16 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
 
   const loadMatches = useCallback(async () => {
     if (!isTauriRuntime()) {
+      if (demo) {
+        const resp = buildDemoHistory(db);
+        setSummonerName(resp.summonerName);
+        setPuuid(resp.puuid ?? null);
+        setSource(resp.source);
+        setMatches(resp.matches);
+        setSelectedKey(resp.matches[0] ? reviewKey(resp.puuid ?? null, resp.matches[0].gameId) : null);
+        setStatus("ready");
+        return;
+      }
       setStatus("unsupported");
       return;
     }
@@ -159,7 +171,7 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
     } finally {
       if (isCurrent()) setRefreshing(false);
     }
-  }, [clearMatches, matchCount]);
+  }, [clearMatches, matchCount, demo, db]);
 
   useEffect(() => {
     void loadMatches();
@@ -207,6 +219,10 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
     const key = reviewKey(puuid, selected.gameId);
     const existing = reviewsRef.current[key];
     if (existing && existing.kind !== "error") return;
+    if (demo) {
+      setReviews((prev) => ({ ...prev, [key]: { kind: "ready", review: buildDemoReview(db, selected.gameId, selected.heroName) } }));
+      return;
+    }
     setReviews((prev) => ({ ...prev, [key]: { kind: "loading" } }));
     tauriGetPostgameReview(selected)
       .then((review): ReviewState =>
@@ -218,7 +234,7 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
         // Results land under their own key; a reset (summoner switch) discards them.
         setReviews((prev) => (prev[key]?.kind === "loading" ? { ...prev, [key]: next } : prev));
       });
-  }, [selected, puuid]);
+  }, [selected, puuid, demo, db]);
 
   const effectiveMatches = useMemo(() => filteredMatches.filter((m) => !isMatchRemake(m)), [filteredMatches]);
   const wins = effectiveMatches.filter((m) => m.result === "WIN").length;
@@ -310,7 +326,9 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
       <div className="glass-card tight">
         <div className="gc-head">
           <div className="row">
-            <span className="gc-title">近期对局胶片</span>
+            <span className="gc-title">
+              近期对局胶片 <span className="en">Match Replay</span>
+            </span>
             <span className="gc-sub" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
               {status === "ready" ? <Wifi size={12} /> : status === "error" ? <AlertTriangle size={12} /> : <WifiOff size={12} />}
               {statusLine}
@@ -427,7 +445,7 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
               {filteredMatches.map((m) => {
                 const key = reviewKey(puuid, m.gameId);
                 const ch = findChampion(db, m);
-                const splash = splashSources(ch?.id || m.championId, ch?.ddragon_key);
+                const avatar = iconSources(ch?.id || m.championId, ch?.ddragon_key);
                 const remake = isMatchRemake(m);
                 const win = m.result === "WIN";
                 const isSelected = selected && reviewKey(puuid, selected.gameId) === key;
@@ -438,22 +456,19 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
                     className={`m-film-tile ${isSelected ? "active" : ""}`}
                     onClick={() => setSelectedKey(key)}
                   >
-                    <img className="m-film-bg" src={splash.src} onError={splash.onError} alt="" loading="lazy" />
-                    <div className="m-film-scrim" />
-                    <div className="m-film-top">
+                    <img className="m-film-avatar" src={avatar.src} onError={avatar.onError} alt="" loading="lazy" />
+                    <div className="m-film-info">
                       <span className="m-film-hero">{m.heroName}</span>
-                      <span className={`m-res-pill ${remake ? "remake" : win ? "win" : "loss"}`}>
-                        {remake ? "重开" : win ? "胜" : "负"}
-                      </span>
+                      <span className="m-film-kda">{m.kda}</span>
+                      {typeof m.matchScore === "number" && (
+                        <span className="m-film-score">评分 {m.matchScore.toFixed(1)}</span>
+                      )}
                     </div>
-                    <div className="m-film-bot">
-                      <span className="m-film-kda">
-                        {m.kda}
-                        {typeof m.matchScore === "number" && (
-                          <span className="m-film-score">{m.matchScore.toFixed(0)}分</span>
-                        )}
+                    <div className="m-film-side">
+                      <span className={`m-res-pill ${remake ? "remake" : win ? "win" : "loss"}`}>
+                        {remake ? "重开" : win ? "胜利" : "失败"}
                       </span>
-                      <span className="m-film-time">{[m.timeAgo, m.duration].filter(Boolean).join(" · ")}</span>
+                      <span className="m-film-time">{m.timeAgo || m.duration}</span>
                     </div>
                   </button>
                 );
@@ -497,34 +512,40 @@ export const PersonalHistoryView: React.FC<PersonalHistoryViewProps> = ({
 /* ------------------------------------------------------------------------- */
 
 const ScoreRing: React.FC<{ score: number | null; grade?: string }> = ({ score, grade }) => {
-  const r = 31;
+  const r = 58;
   const c = 2 * Math.PI * r;
   const frac = score == null ? 0 : Math.max(0, Math.min(1, score / 100));
+  const verdict = score == null ? "暂无评分" : score >= 85 ? "卓越表现" : score >= 70 ? "稳定发挥" : score >= 55 ? "中规中矩" : "有待提升";
   return (
-    <div className="score-ring-wrap" aria-label={score == null ? "暂无评分" : `综合评分 ${score.toFixed(1)}`}>
-      <svg width="72" height="72" viewBox="0 0 72 72">
-        <defs>
-          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#38E1D6" />
-            <stop offset="55%" stopColor="#638CFF" />
-            <stop offset="100%" stopColor="#A77BFF" />
-          </linearGradient>
-        </defs>
-        <circle cx="36" cy="36" r={r} stroke="rgba(255,255,255,0.16)" strokeWidth="6" fill="none" />
+    <div className="score-dial" aria-label={score == null ? "暂无评分" : `综合评分 ${score.toFixed(1)}`}>
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        {Array.from({ length: 60 }, (_, i) => (
+          <line
+            key={i}
+            x1="75"
+            y1="4"
+            x2="75"
+            y2={i % 5 === 0 ? 11 : 8}
+            className={`dial-tick ${i / 60 < frac ? "on" : ""}`}
+            transform={`rotate(${i * 6} 75 75)`}
+          />
+        ))}
+        <circle cx="75" cy="75" r={r} className="dial-track" strokeWidth="8" fill="none" />
         <circle
-          cx="36"
-          cy="36"
+          cx="75"
+          cy="75"
           r={r}
-          stroke="url(#ringGrad)"
-          strokeWidth="6"
+          className="dial-fill"
+          strokeWidth="8"
           fill="none"
           strokeLinecap="round"
           strokeDasharray={`${c * frac} ${c}`}
+          transform="rotate(-90 75 75)"
         />
       </svg>
-      <span className="score-ring-val">
-        {score == null ? "—" : score.toFixed(0)}
-        {grade && <small>{grade} 级</small>}
+      <span className="dial-val">
+        <b>{score == null ? "—" : score.toFixed(1)}</b>
+        <small>{grade ? `${grade} 级 · ${verdict}` : verdict}</small>
       </span>
     </div>
   );
@@ -546,10 +567,13 @@ const Scorecard: React.FC<{
       <div className="sc-banner">
         <img src={splash.src} onError={splash.onError} alt="" />
         <div className="sc-banner-left">
+          <span className="sec-en">Comprehensive Performance</span>
           <div className="sc-banner-hero">{match.heroName}</div>
           <div className="sc-banner-sub">
-            {isMatchRemake(match) ? "重开" : win ? "胜利" : "失败"} · {match.kda} · {match.duration} ·{" "}
-            {formatModeLabel(match.gameMode, match.queueId)}
+            <span className={`m-res-pill ${isMatchRemake(match) ? "remake" : win ? "win" : "loss"}`}>
+              {isMatchRemake(match) ? "重开" : win ? "胜利" : "失败"}
+            </span>
+            {match.kda} · {match.duration} · {formatModeLabel(match.gameMode, match.queueId)}
           </div>
         </div>
         <ScoreRing
@@ -589,6 +613,7 @@ const Scorecard: React.FC<{
 
         {rv && rv.summary.length > 0 && (
           <div className="diagnosis-box">
+            <strong>复盘诊断：</strong>
             <ul>
               {rv.summary.map((line) => (
                 <li key={line}>{line}</li>
@@ -599,7 +624,9 @@ const Scorecard: React.FC<{
 
         <div className="stack" style={{ gap: 8 }}>
           <div className="gc-head">
-            <span className="gc-sub">终局装备</span>
+            <span className="gc-title sm">
+              终局装备 <span className="en">Final Build</span>
+            </span>
             {rv && (
               <span className="gc-sub">
                 公式核心装 {rv.coreItemsBuilt}/{rv.coreItemsTotal}
@@ -631,8 +658,10 @@ const Scorecard: React.FC<{
             {rv.metrics.map((m) => (
               <div key={m.key} className="m-bar-card">
                 <div className="m-bar-top">
-                  <span>{m.label}（每分钟）</span>
-                  <strong>{Math.round(m.perMinute).toLocaleString()}</strong>
+                  <span>{m.label}</span>
+                  <strong>
+                    {Math.round(m.perMinute).toLocaleString()} <small>/ 分</small>
+                  </strong>
                 </div>
                 <div className="m-track">
                   <div className="m-fill" style={{ width: `${Math.round((m.percentile ?? 0) * 100)}%` }} />
@@ -671,7 +700,9 @@ const DecisionTimeline: React.FC<{
   return (
     <div className="glass-card">
       <div className="gc-head">
-        <span className="gc-title">海克斯决策时间线</span>
+        <span className="gc-title">
+          四轮海克斯决策路径 <span className="en">Hextech Decision Timeline</span>
+        </span>
         <span className="gc-sub">
           {rounds?.length
             ? fromLive
@@ -696,7 +727,10 @@ const DecisionTimeline: React.FC<{
               const ordered = picked ? [picked, ...cards.filter((c) => c !== picked)] : cards;
               return (
                 <div key={`${round.stage}-${idx}`} className="t-round-row">
-                  <div className={`t-node ${missed ? "missed" : ""}`}>R{round.stage}</div>
+                  <div className={`t-node ${missed ? "missed" : ""}`}>
+                    <GearNode />
+                    <span>R{round.stage}</span>
+                  </div>
                   {ordered.map((c) => {
                     const isPicked = c === picked;
                     const isBetter = missed && c === best;
@@ -716,10 +750,10 @@ const DecisionTimeline: React.FC<{
                         </div>
                         <div className="cb-foot">
                           <span className="muted">{noData ? c.hex_label : `${c.hex_label} ${c.hex_score.toFixed(1)}`}</span>
-                          {isPicked && !missed && best === c && <span className="tag ok">✓ 最优</span>}
+                          {isPicked && !missed && best === c && <span className="tag ok">本轮已选 · 命中最优</span>}
                           {isPicked && (best !== c || !best) && <span className="tag-picked">你选的</span>}
                           {isBetter && picked && (
-                            <span className="tag-better">★ 更优 {signedPct(c.win_rate - picked.win_rate)}</span>
+                            <span className="tag-better corner">更优解 {signedPct(c.win_rate - picked.win_rate)}</span>
                           )}
                           {!isPicked && !isBetter && <span className="tag-skip">未选</span>}
                         </div>
@@ -756,6 +790,15 @@ const DecisionTimeline: React.FC<{
     </div>
   );
 };
+
+const GearNode: React.FC = () => (
+  <svg className="gear-node" width="44" height="44" viewBox="0 0 40 40" aria-hidden="true">
+    {Array.from({ length: 10 }, (_, i) => (
+      <rect key={i} x="17.8" y="1.5" width="4.4" height="6" rx="1" transform={`rotate(${i * 36} 20 20)`} />
+    ))}
+    <circle cx="20" cy="20" r="14" />
+  </svg>
+);
 
 const PickedOnlyTimeline: React.FC<{
   db: LoadedHexBoxDatabase;

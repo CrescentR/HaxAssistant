@@ -503,7 +503,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
                   <>
                     <div className="hud-dmg">
                       <div style={{ width: `${counter.physicalShare * 100}%`, background: "#f97316" }} />
-                      <div style={{ width: `${counter.magicShare * 100}%`, background: "#8b7cff" }} />
+                      <div style={{ width: `${counter.magicShare * 100}%`, background: "#5b8def" }} />
                       <div style={{ width: `${counter.trueShare * 100}%`, background: "#94a3b8" }} />
                     </div>
                     {counterItems.length > 0 ? (
@@ -654,7 +654,7 @@ export const OverlayApp: React.FC<OverlayAppProps> = ({ kind, db, heroName = "",
         {next ? (
           <img src={getItemIconUrl(next.itemId)} onError={imgFallback()} alt="" />
         ) : (
-          <ShoppingBag size={18} color="#38e1d6" />
+          <ShoppingBag size={18} color="#c8aa6e" />
         )}
         {!effectiveHero ? (
           <span>等待对局数据…</span>

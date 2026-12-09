@@ -20,6 +20,7 @@ import { ShoppingBag } from "lucide-react";
 import type { AppSettings, ItemPlan, OverlayStatePayload } from "./types/hexbox";
 import { OverlayApp, type OverlayKind } from "./overlays/OverlayApp";
 import "./styles/replica.css";
+import "./styles/piltover.css";
 
 function resolveOverlayKind(): OverlayKind {
   const params = new URLSearchParams(window.location.search);
@@ -126,9 +127,9 @@ const ItemLauncher: React.FC<{ settings: AppSettings; liveState: OverlayStatePay
       <svg className="ring-svg" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
         <defs>
           <linearGradient id="orbGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#38E1D6" />
-            <stop offset="55%" stopColor="#638CFF" />
-            <stop offset="100%" stopColor="#A77BFF" />
+            <stop offset="0%" stopColor="#c8aa6e" />
+            <stop offset="55%" stopColor="#a07c45" />
+            <stop offset="100%" stopColor="#8c6a3a" />
           </linearGradient>
         </defs>
         <circle cx="24" cy="24" r={ORB_R} stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />

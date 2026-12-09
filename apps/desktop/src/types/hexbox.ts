@@ -1,5 +1,5 @@
-/** v2 themes. Legacy values: "light" → frost, "dark" → prism-dark. */
-export type ThemeKey = "frost" | "prism-dark" | "jade";
+/** v3 themes. Legacy light/frost/jade map to brass; dark/prism-dark map to brass-night. */
+export type ThemeKey = "brass" | "brass-night";
 
 export interface AppSettings {
   appearance_mode: ThemeKey | "dark" | "light" | string;
