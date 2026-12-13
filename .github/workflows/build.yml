@@ -26,7 +26,6 @@ jobs:
             os: windows-latest
             target: x86_64-pc-windows-msvc
             bundles: nsis,msi
-            artifact_name: hexbox-windows-x64
           # League of Legends only runs on Windows, so no other platform is built.
 
     runs-on: ${{ matrix.os }}
@@ -155,7 +154,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "target/release-assets" | Out-Null
           Compress-Archive -Path "$stage/*" -DestinationPath "target/release-assets/HexBox-windows-x64-portable.zip" -Force
 
-      - name: Collect release artifacts
+      - name: Collect release assets
         shell: bash
         run: |
           mkdir -p target/release-assets
@@ -168,46 +167,23 @@ jobs:
           done
           ls -lh target/release-assets/
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact_name }}
-          path: target/release-assets/*
-          if-no-files-found: error
-          retention-days: 3
-
-  release:
-    name: Publish GitHub Release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download all build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release-artifacts
-          merge-multiple: true
-
       # latest.json is what the in-app updater polls
       # (releases/latest/download/latest.json).
       - name: Generate updater manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         run: |
-          python3 scripts/make_updater_manifest.py release-artifacts \
+          python scripts/make_updater_manifest.py target/release-assets \
             --version "${GITHUB_REF_NAME#v}" \
             --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" \
-            --out release-artifacts/latest.json
-          cat release-artifacts/latest.json
-
-      - name: List release assets
-        run: ls -lh release-artifacts/
+            --out target/release-assets/latest.json
+          cat target/release-assets/latest.json
 
       - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: release-artifacts/*
+          files: target/release-assets/*
           generate_release_notes: true
           draft: false
           prerelease: false
